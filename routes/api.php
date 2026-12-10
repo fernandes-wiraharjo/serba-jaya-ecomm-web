@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReferralCodeController;
+use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
 use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Responses\ApiResponse;
@@ -29,4 +30,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::post('/user/referral/code-check', [ReferralCodeController::class, 'check'])
         ->name('api.user.referral.code-check');
+
+    Route::get('/user/referral/commission', [ReferralCommissionController::class, 'show'])
+        ->middleware('marketing')
+        ->name('api.user.referral.commission');
 });

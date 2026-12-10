@@ -89,6 +89,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<ReferralCommission, $this>
+     */
+    public function referralCommission(): HasOne
+    {
+        return $this->hasOne(ReferralCommission::class);
+    }
+
+    /**
      * @return HasMany<SocialAccount, $this>
      */
     public function socialAccounts(): HasMany

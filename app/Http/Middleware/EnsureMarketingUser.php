@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureMarketingUser
 {
     /**
-     * Allow only marketing users to use the referral code endpoints.
+     * Allow only marketing users to use the referral endpoints.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -21,7 +21,7 @@ class EnsureMarketingUser
         $user = $request->user();
 
         if (! $user instanceof User || $user->role !== UserRole::Marketing) {
-            return ApiResponse::error('Only marketing users can access referral codes.', 403);
+            return ApiResponse::error('Only marketing users can access this.', 403);
         }
 
         return $next($request);

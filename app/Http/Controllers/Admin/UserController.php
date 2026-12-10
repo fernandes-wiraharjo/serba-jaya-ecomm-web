@@ -8,6 +8,7 @@ use App\Models\ReferralCode;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -36,10 +37,21 @@ class UserController extends Controller
     {
         $this->authorize('view', $user);
 
-        $user->load(['referralCode', 'referral.referrer', 'referral.referralCode']);
+        $user->load([
+            'referralCode',
+            'referral.referrer',
+            'referral.referralCode',
+            'referralCommission.histories' => function ($query): void {
+                $query->with('referred:id,name')->latest()->orderByDesc('id');
+            },
+            'referralCommission.payoutHistories' => function ($query): void {
+                $query->latest('paid_at')->orderByDesc('id');
+            },
+        ]);
 
         return view('admin.users.show', [
             'user' => $user,
+            'rupiah' => fn (int $amount): string => 'Rp '.Number::format($amount, locale: 'id'),
         ]);
     }
 

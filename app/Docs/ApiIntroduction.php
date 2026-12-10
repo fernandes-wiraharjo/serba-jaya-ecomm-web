@@ -192,6 +192,8 @@ class ApiIntroduction
 
         `GET /api/user/referral/show` returns a marketing user's share code in `data.referral_code`. An admin issues that code by upgrading the user. A reguler user receives `403`. `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Any signed-in user can check a code before joining. The signed-in user's own code is not valid, and only a marketing user's code is valid.
 
+        `GET /api/user/referral/commission` returns that marketing user's `balance`, `total_earned`, `total_payouts`, sales `history`, and `payout_history`. A reguler user receives `403`. Those rows are recorded later, when a referred member's purchase is stored.
+
         The profile response `referral_code` is this account's share code when an admin has issued one, or null. `referral_code` in the request is the marketing code they join with.
 
         An identity token that fails verification is rejected:

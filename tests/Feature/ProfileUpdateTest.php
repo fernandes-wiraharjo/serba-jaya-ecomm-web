@@ -307,7 +307,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->signedApi('GET', '/api/user/referral/show')
             ->assertForbidden()
-            ->assertJsonPath('message', 'Only marketing users can access referral codes.');
+            ->assertJsonPath('message', 'Only marketing users can access this.');
 
         $this->assertDatabaseCount('referral_codes', 0);
     }
