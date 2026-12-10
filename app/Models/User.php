@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Gender;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,6 +27,13 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'reguler',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -37,6 +45,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'birth_date' => 'date',
             'gender' => Gender::class,
+            'role' => UserRole::class,
         ];
     }
 
@@ -77,6 +86,14 @@ class User extends Authenticatable
     public function referral(): HasOne
     {
         return $this->hasOne(Referral::class, 'referred_user_id');
+    }
+
+    /**
+     * @return HasOne<ReferralCommission, $this>
+     */
+    public function referralCommission(): HasOne
+    {
+        return $this->hasOne(ReferralCommission::class);
     }
 
     /**

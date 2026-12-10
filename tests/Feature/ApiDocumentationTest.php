@@ -50,6 +50,7 @@ class ApiDocumentationTest extends TestCase
             '"tags":["User"]',
             '"tags":["Profile"]',
             '"tags":["ReferralCode"]',
+            '"tags":["ReferralCommission"]',
         ], false);
     }
 }

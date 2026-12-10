@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\Gender;
+use App\Enums\UserRole;
 use App\Http\Requests\Api\UpdateProfileRequest;
 use App\Models\Referral;
 use App\Models\ReferralCode;
@@ -19,7 +20,7 @@ class ProfileController extends ApiController
      *
      * Requires the Sanctum bearer token and the API signature headers.
      * profile_photo is not part of the signature. Optional referral_code is another member's code.
-     * The response referral_code is this account's own code.
+     * The response referral_code is this account's share code when an admin has issued one.
      */
     public function update(UpdateProfileRequest $request, ProfilePhoto $profilePhoto): JsonResponse
     {
@@ -30,7 +31,7 @@ class ProfileController extends ApiController
             : null;
 
         try {
-            $referralCode = DB::transaction(function () use ($request, $user, $photo): ReferralCode {
+            DB::transaction(function () use ($request, $user, $photo): void {
                 $user->fill([
                     'name' => $request->validated('name'),
                     'phone' => $request->validated('phone'),
@@ -45,10 +46,7 @@ class ProfileController extends ApiController
 
                 $user->save();
 
-                $ownedCode = ReferralCode::issueFor($user);
                 $this->applyReferral($user, $request->validated('referral_code'));
-
-                return $ownedCode;
             });
         } catch (UniqueConstraintViolationException) {
             return $this->error('The phone number has already been taken.', 422, [
@@ -57,9 +55,10 @@ class ProfileController extends ApiController
         }
 
         $user->refresh();
+        $user->load('referralCode');
 
         return $this->success(
-            data: $this->profile($user, $referralCode->code),
+            data: $this->profile($user),
             message: 'Profile updated.',
         );
     }
@@ -70,9 +69,13 @@ class ProfileController extends ApiController
             return;
         }
 
-        $referralCode = ReferralCode::query()->where('code', $code)->first();
+        $referralCode = ReferralCode::query()->with('user')->where('code', $code)->first();
 
-        if ($referralCode === null || $referralCode->user_id === $user->id) {
+        if (
+            $referralCode === null
+            || $referralCode->user_id === $user->id
+            || $referralCode->user?->role !== UserRole::Marketing
+        ) {
             return;
         }
 
@@ -88,7 +91,7 @@ class ProfileController extends ApiController
     /**
      * @return array<string, mixed>
      */
-    private function profile(User $user, string $referralCode): array
+    private function profile(User $user): array
     {
         $gender = $user->gender;
 
@@ -124,7 +127,7 @@ class ProfileController extends ApiController
             /**
              * @example K7MQ2P9
              */
-            'referral_code' => $referralCode,
+            'referral_code' => $user->referralCode?->code,
         ];
     }
 }
