@@ -23,6 +23,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/user/profile/update', [ProfileController::class, 'update'])
         ->name('api.user.profile.update');
 
+    Route::get('/user/referral/show', [ReferralCodeController::class, 'show'])
+        ->name('api.user.referral.show');
+
     Route::post('/user/referral/code-check', [ReferralCodeController::class, 'check'])
         ->name('api.user.referral.code-check');
 });

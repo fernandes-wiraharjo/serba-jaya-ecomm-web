@@ -303,6 +303,54 @@ class ProfileUpdateTest extends TestCase
             ->assertJsonPath('message', 'Unauthenticated.');
     }
 
+    public function test_referral_show_creates_a_code_and_returns_the_same_code_again(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $first = $this->signedApi('GET', '/api/user/referral/show');
+
+        $first->assertOk()
+            ->assertJsonPath('message', 'Referral code retrieved.');
+
+        $code = $first->json('data.referral_code');
+
+        $this->assertIsString($code);
+        $this->assertSame(7, strlen($code));
+        $this->assertSame($code, Str::upper($code));
+        $this->assertDatabaseHas('referral_codes', [
+            'user_id' => $user->id,
+            'code' => $code,
+        ]);
+
+        $this->signedApi('GET', '/api/user/referral/show')
+            ->assertOk()
+            ->assertJsonPath('data.referral_code', $code);
+
+        $this->assertSame(1, ReferralCode::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_referral_show_returns_the_existing_code(): void
+    {
+        $user = User::factory()->create();
+        ReferralCode::factory()->create([
+            'user_id' => $user->id,
+            'code' => 'K7MQ2P9',
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->signedApi('GET', '/api/user/referral/show')
+            ->assertOk()
+            ->assertJsonPath('data.referral_code', 'K7MQ2P9');
+    }
+
+    public function test_referral_show_returns_401_when_the_user_is_not_signed_in(): void
+    {
+        $this->signedApi('GET', '/api/user/referral/show')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      * @param  array<string, UploadedFile>  $files
