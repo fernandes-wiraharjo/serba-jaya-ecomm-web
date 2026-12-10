@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Enums\Gender;
+use App\Enums\UserRole;
 use App\Models\Referral;
 use App\Models\ReferralCode;
 use App\Support\IndonesianPhone;
@@ -91,10 +92,14 @@ class UpdateProfileRequest extends FormRequest
                 return;
             }
 
-            $referralCode = ReferralCode::query()->where('code', $code)->first();
+            $referralCode = ReferralCode::query()->with('user')->where('code', $code)->first();
             $user = $this->user();
 
-            if ($referralCode === null || $referralCode->user_id === $user?->id) {
+            if (
+                $referralCode === null
+                || $referralCode->user_id === $user?->id
+                || $referralCode->user?->role !== UserRole::Marketing
+            ) {
                 $validator->errors()->add('referral_code', 'The referral code is invalid.');
 
                 return;

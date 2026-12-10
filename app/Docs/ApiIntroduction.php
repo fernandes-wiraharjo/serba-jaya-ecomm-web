@@ -190,9 +190,9 @@ class ApiIntroduction
         | `profile_photo` | no | Image file, resized to 600 by 600 WebP. The response URL is built from the stored disk and path. |
         | `referral_code` | no | Another member's code. It is rejected when that code does not exist. |
 
-        `GET /api/user/referral/show` returns this account's share code in `data.referral_code` and creates one when the account does not have one yet. `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Use it to enable the submit button. The signed-in user's own code is not valid.
+        `GET /api/user/referral/show` returns a marketing user's share code in `data.referral_code`. An admin issues that code by upgrading the user. A reguler user receives `403`. `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Any signed-in user can check a code before joining. The signed-in user's own code is not valid, and only a marketing user's code is valid.
 
-        The profile response `referral_code` is this account's own code to share. `referral_code` in the request is the code they join with.
+        The profile response `referral_code` is this account's share code when an admin has issued one, or null. `referral_code` in the request is the marketing code they join with.
 
         An identity token that fails verification is rejected:
 

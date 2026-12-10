@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureMarketingUser;
 use App\Http\Middleware\HandleAdminAccess;
 use App\Http\Middleware\VerifyApiSignature;
 use App\Http\Responses\ApiResponse;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin.access' => HandleAdminAccess::class,
+            'marketing' => EnsureMarketingUser::class,
         ]);
 
         $middleware->appendToGroup('api', VerifyApiSignature::class);

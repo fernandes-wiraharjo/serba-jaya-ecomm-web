@@ -319,6 +319,30 @@ input {
     padding: 0.85rem;
 }
 
+.admin-detail {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 0.7rem 1rem;
+    margin: 0;
+}
+
+.admin-detail dt {
+    color: var(--admin-muted);
+    font-size: 0.8125rem;
+}
+
+.admin-detail dd {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.admin-detail-photo {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: cover;
+    border: 1px solid var(--admin-line);
+}
+
 .admin-table-wrap {
     overflow-x: auto;
 }
@@ -387,9 +411,14 @@ input {
     color: inherit;
 }
 
-.admin-actions .admin-btn {
+.admin-actions .admin-btn,
+.admin-table .admin-btn {
     padding: 0.28rem 0.45rem;
     font-size: 0.75rem;
+}
+
+.admin-table form {
+    margin: 0;
 }
 
 .admin-btn-primary {
@@ -419,6 +448,16 @@ input {
 
 .admin-btn-warning:hover {
     background: var(--admin-warning-hover);
+}
+
+.admin-btn-warning-outline {
+    border-color: var(--admin-warning-border);
+    color: var(--admin-warning);
+    background: #fff;
+}
+
+.admin-btn-warning-outline:hover {
+    background: #fff7d6;
 }
 
 .admin-btn-danger {

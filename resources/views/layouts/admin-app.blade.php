@@ -69,6 +69,18 @@
                     </a>
 
                     <a
+                        href="{{ route('admin.users.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'admin-nav-link',
+                            'is-active' => request()->routeIs('admin.users.*'),
+                        ])
+                    >
+                        <x-icon name="lucide:users" width="1rem" height="1rem" />
+                        <span>Users</span>
+                    </a>
+
+                    <a
                         href="{{ route('admin.admins.index') }}"
                         @click="sidebarOpen = false"
                         @class([
@@ -139,5 +151,7 @@
                 </main>
             </div>
         </div>
+
+        @sweetAlert
     </body>
 </html>
