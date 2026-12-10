@@ -4,10 +4,31 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\CheckReferralCodeRequest;
 use App\Models\ReferralCode;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ReferralCodeController extends ApiController
 {
+    /**
+     * Return the signed-in user's share code, creating one when they do not have one yet.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $this->success(
+            data: [
+                /**
+                 * @example K7MQ2P9
+                 */
+                'referral_code' => ReferralCode::issueFor($user)->code,
+            ],
+            message: 'Referral code retrieved.',
+        );
+    }
+
     /**
      * Check if a referral code can be used by user.
      */

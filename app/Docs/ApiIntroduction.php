@@ -190,7 +190,7 @@ class ApiIntroduction
         | `profile_photo` | no | Image file, resized to 600 by 600 WebP. The response URL is built from the stored disk and path. |
         | `referral_code` | no | Another member's code. It is rejected when that code does not exist. |
 
-        `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Use it to enable the submit button. The signed-in user's own code is not valid.
+        `GET /api/user/referral/show` returns this account's share code in `data.referral_code` and creates one when the account does not have one yet. `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Use it to enable the submit button. The signed-in user's own code is not valid.
 
         The profile response `referral_code` is this account's own code to share. `referral_code` in the request is the code they join with.
 
