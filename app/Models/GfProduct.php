@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\GfProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['code', 'name', 'group_id', 'group_name', 'base_unit', 'stock', 'status'])]
+class GfProduct extends Model
+{
+    /** @use HasFactory<GfProductFactory> */
+    use HasFactory;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'group_id' => 0,
+        'group_name' => '',
+        'base_unit' => '',
+        'stock' => 0,
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'group_id' => 'integer',
+            'stock' => 'integer',
+        ];
+    }
+
+    /**
+     * @return HasMany<GfProductUnit, $this>
+     */
+    public function units(): HasMany
+    {
+        return $this->hasMany(GfProductUnit::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<GfProductPurchasePrice, $this>
+     */
+    public function purchasePrices(): HasMany
+    {
+        return $this->hasMany(GfProductPurchasePrice::class);
+    }
+
+    /**
+     * @return HasMany<GfProductSalePrice, $this>
+     */
+    public function salePrices(): HasMany
+    {
+        return $this->hasMany(GfProductSalePrice::class)->orderBy('level');
+    }
+
+    /**
+     * @return HasMany<GfPromotion, $this>
+     */
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(GfPromotion::class);
+    }
+}

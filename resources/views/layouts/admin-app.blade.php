@@ -80,6 +80,22 @@
                         <span>Users</span>
                     </a>
 
+                    <div class="admin-nav-group">
+                        <div class="admin-nav-label">GF Integration</div>
+                        <a
+                            href="{{ route('admin.gf.import') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'admin-nav-link',
+                                'admin-nav-sublink',
+                                'is-active' => request()->routeIs('admin.gf.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:file-up" width="1rem" height="1rem" />
+                            <span>Import from GF</span>
+                        </a>
+                    </div>
+
                     <a
                         href="{{ route('admin.admins.index') }}"
                         @click="sidebarOpen = false"
