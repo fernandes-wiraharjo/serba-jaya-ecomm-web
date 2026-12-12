@@ -8,21 +8,21 @@
 @endsection
 
 @section('content')
-    <a href="{{ route('admin.users.index') }}" class="admin-back-link">
+    <a href="{{ route('admin.users.index') }}" class="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
         <x-icon name="lucide:arrow-left" width="1rem" height="1rem" />
         <span>Back to users</span>
     </a>
 
-    <div class="admin-panel">
-        <div class="admin-panel-body">
-            <dl class="admin-detail">
+    <div class="border border-slate-200 bg-white">
+        <div class="p-4">
+            <dl class="grid grid-cols-[9.5rem_1fr] gap-x-4 gap-y-3 text-sm [&_dd]:font-semibold [&_dt]:text-slate-500">
                 @if ($user->profile_photo_url)
                     <dt>Photo</dt>
                     <dd>
                         <img
                             src="{{ $user->profile_photo_url }}"
                             alt="{{ $user->name }}"
-                            class="admin-detail-photo"
+                            class="size-16 object-cover"
                         >
                     </dd>
                 @endif
@@ -63,11 +63,11 @@
         </div>
     </div>
 
-    <div class="admin-panel admin-section">
-        <div class="admin-panel-body">
-            <h2 class="admin-section-title">Commission</h2>
+    <div class="mt-4 border border-slate-200 bg-white">
+        <div class="p-4">
+            <h2 class="mb-3 text-sm font-semibold">Commission</h2>
 
-            <dl class="admin-detail">
+            <dl class="grid grid-cols-[9.5rem_1fr] gap-x-4 gap-y-3 text-sm [&_dd]:font-semibold [&_dt]:text-slate-500">
                 <dt>Balance</dt>
                 <dd>{{ $rupiah($user->referralCommission?->balance ?? 0) }}</dd>
 
@@ -79,9 +79,9 @@
             </dl>
         </div>
 
-        <h3 class="admin-subsection-title">Sales</h3>
-        <div class="admin-table-wrap">
-            <table class="admin-table">
+        <h3 class="border-t border-slate-200 px-4 pt-3 text-sm font-semibold">Sales</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
                         <th>Buyer</th>
@@ -100,16 +100,16 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="admin-table-empty">No sales yet.</td>
+                            <td colspan="4" class="px-3 py-4 text-center text-slate-500">No sales yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        <h3 class="admin-subsection-title">Payouts</h3>
-        <div class="admin-table-wrap">
-            <table class="admin-table">
+        <h3 class="border-t border-slate-200 px-4 pt-3 text-sm font-semibold">Payouts</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
                         <th>Amount</th>
@@ -124,7 +124,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="2" class="admin-table-empty">No payouts yet.</td>
+                            <td colspan="2" class="px-3 py-4 text-center text-slate-500">No payouts yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

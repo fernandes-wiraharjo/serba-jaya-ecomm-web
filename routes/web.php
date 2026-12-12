@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ApiClientController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GfImportController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\SocialAuthController;
@@ -36,6 +37,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
         Route::resource('admins', AdminController::class)->except(['show']);
+
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
 
         Route::get('gf/import', [GfImportController::class, 'create'])->name('gf.import');
         Route::post('gf/import', [GfImportController::class, 'store'])->name('gf.import.store');

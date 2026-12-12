@@ -8,10 +8,10 @@
 @endsection
 
 @section('content')
-    <div class="admin-panel">
-        <div class="admin-panel-body">
-            <h2 style="margin: 0 0 0.5rem; font-size: 1.35rem;">Welcome, {{ auth('admin')->user()->name }}</h2>
-            <p style="margin: 0; color: var(--admin-muted); font-size: 0.9rem; line-height: 1.6;">
+    <div class="border border-slate-200 bg-white">
+        <div class="p-4">
+            <h2 class="mb-2 text-xl font-semibold">Welcome, {{ auth('admin')->user()->name }}</h2>
+            <p class="text-sm leading-6 text-slate-500">
                 Your admin account is ready. Product, order, and catalog modules can be added next.
             </p>
         </div>

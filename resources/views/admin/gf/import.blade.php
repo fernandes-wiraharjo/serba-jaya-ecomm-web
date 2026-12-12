@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-    <div class="admin-toolbar">
+    <div class="mb-3 text-sm leading-6 text-slate-500">
         <p>
             @if ($productCount === 1)
                 1 product from GF.
@@ -23,8 +23,8 @@
         <x-admin.alert type="warning">Run the pending GF migration before importing.</x-admin.alert>
     @endunless
 
-    <div class="admin-panel admin-form">
-        <div class="admin-panel-body">
+    <div class="max-w-xl border border-slate-200 bg-white">
+        <div class="p-4">
             <form
                 method="POST"
                 action="{{ route('admin.gf.import.store') }}"
@@ -38,21 +38,22 @@
             >
                 @csrf
 
-                <div class="admin-field">
-                    <label for="file">GF export</label>
+                <div class="mb-3">
+                    <label for="file" class="mb-1 block text-[0.8125rem] font-medium">GF export</label>
                     <input
                         id="file"
+                        class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900"
                         type="file"
                         name="file"
                         accept=".xml,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/xml"
                         required
                     >
                     @error('file')
-                        <p class="admin-field-error">{{ $message }}</p>
+                        <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="admin-form-actions">
+                <div class="mt-3 flex flex-wrap items-center gap-2">
                     <x-admin.button type="submit" icon="lucide:file-up">
                         Import from GF
                     </x-admin.button>
@@ -62,11 +63,11 @@
     </div>
 
     @if ($imports !== null)
-        <div class="admin-panel admin-section">
-            <h2 class="admin-subsection-title">Import log</h2>
+        <div class="mt-4 border border-slate-200 bg-white">
+            <h2 class="px-4 pt-3 text-sm font-semibold">Import log</h2>
 
-            <div class="admin-table-wrap">
-                <table class="admin-table">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                     <thead>
                         <tr>
                             <th>Imported by</th>
@@ -83,7 +84,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="admin-table-empty">No imports yet.</td>
+                                <td colspan="3" class="px-3 py-4 text-center text-slate-500">No imports yet.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -91,7 +92,7 @@
             </div>
 
             @if ($imports->hasPages())
-                <div class="admin-pagination">
+                <div class="border-t border-slate-200 px-4 py-3 [&_a]:rounded-none [&_span]:rounded-none">
                     {{ $imports->links() }}
                 </div>
             @endif

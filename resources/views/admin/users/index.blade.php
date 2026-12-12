@@ -8,13 +8,13 @@
 @endsection
 
 @section('content')
-    <div class="admin-toolbar">
+    <div class="mb-3 text-sm text-slate-500">
         <p>Open a user for their details. Upgrade a reguler user to marketing from the referral code column.</p>
     </div>
 
-    <div class="admin-panel">
-        <div class="admin-table-wrap">
-            <table class="admin-table">
+    <div class="border border-slate-200 bg-white">
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -22,7 +22,7 @@
                         <th>Phone</th>
                         <th>Role</th>
                         <th>Referral code</th>
-                        <th style="text-align: right;">Actions</th>
+                        <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,7 +64,7 @@
                                 @endif
                             </td>
                             <td>
-                                <div class="admin-actions">
+                                <div class="flex flex-wrap justify-end gap-1.5">
                                     <x-admin.button
                                         href="{{ route('admin.users.show', $user) }}"
                                         icon="lucide:eye"
@@ -78,7 +78,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="admin-table-empty">No users found.</td>
+                            <td colspan="6" class="px-3 py-4 text-center text-slate-500">No users found.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -86,7 +86,7 @@
         </div>
 
         @if ($users->hasPages())
-            <div class="admin-pagination">
+            <div class="border-t border-slate-200 px-4 py-3 [&_a]:rounded-none [&_span]:rounded-none">
                 {{ $users->links() }}
             </div>
         @endif

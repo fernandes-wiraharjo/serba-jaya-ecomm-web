@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['code', 'name', 'group_id', 'group_name', 'base_unit', 'stock', 'status'])]
 class GfProduct extends Model
@@ -67,5 +68,25 @@ class GfProduct extends Model
     public function promotions(): HasMany
     {
         return $this->hasMany(GfPromotion::class);
+    }
+
+    /**
+     * Shop content that GF does not export.
+     *
+     * @return HasOne<GfProductDetail, $this>
+     */
+    public function detail(): HasOne
+    {
+        return $this->hasOne(GfProductDetail::class);
+    }
+
+    /**
+     * Shop volume prices, separate from the GF unit price levels.
+     *
+     * @return HasMany<GfProductQuantityPrice, $this>
+     */
+    public function quantityPrices(): HasMany
+    {
+        return $this->hasMany(GfProductQuantityPrice::class)->orderBy('min_quantity');
     }
 }

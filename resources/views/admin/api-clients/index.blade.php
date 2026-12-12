@@ -8,26 +8,25 @@
 @endsection
 
 @section('content')
-    <div class="admin-toolbar">
+    <div class="mb-3 flex justify-end">
         <x-admin.button
             href="{{ route('admin.api-clients.create') }}"
             icon="lucide:plus"
-            block
         >
             Add API client
         </x-admin.button>
     </div>
 
-    <div class="admin-panel">
-        <div class="admin-table-wrap">
-            <table class="admin-table">
+    <div class="border border-slate-200 bg-white">
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
                         <th>Name</th>
                         <th>Client ID</th>
                         <th>Secret</th>
                         <th>Created</th>
-                        <th style="text-align: right;">Actions</th>
+                        <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,7 +37,7 @@
                             <td><code>{{ $apiClient->secret }}</code></td>
                             <td>{{ $apiClient->created_at?->format('M j, Y') }}</td>
                             <td>
-                                <div class="admin-actions">
+                                <div class="flex flex-wrap justify-end gap-1.5">
                                     <x-admin.button
                                         href="{{ route('admin.api-clients.edit', $apiClient) }}"
                                         variant="warning"
@@ -88,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="admin-table-empty">No API clients found.</td>
+                            <td colspan="5" class="px-3 py-4 text-center text-slate-500">No API clients found.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -96,7 +95,7 @@
         </div>
 
         @if ($apiClients->hasPages())
-            <div class="admin-pagination">
+            <div class="border-t border-slate-200 px-4 py-3 [&_a]:rounded-none [&_span]:rounded-none">
                 {{ $apiClients->links() }}
             </div>
         @endif
