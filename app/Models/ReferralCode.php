@@ -17,7 +17,7 @@ class ReferralCode extends Model
     use HasFactory;
 
     /**
-     * Return the user's share code, creating one when the user does not have one yet.
+     * Return the user's share code, creating one when an admin upgrades them to marketing.
      */
     public static function issueFor(User $user): self
     {

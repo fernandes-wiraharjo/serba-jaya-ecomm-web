@@ -78,17 +78,16 @@ class ProfileUpdateTest extends TestCase
             ->assertJsonPath('data.birth_date', '1994-08-17')
             ->assertJsonPath('data.gender', 'female')
             ->assertJsonPath('data.profile_photo_url', null)
+            ->assertJsonPath('data.referral_code', null)
             ->assertJsonPath('errors', null);
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'phone' => '6281234567890',
             'gender' => 'female',
+            'role' => 'reguler',
         ]);
-        $this->assertDatabaseHas('referral_codes', [
-            'user_id' => $user->id,
-            'code' => $response->json('data.referral_code'),
-        ]);
+        $this->assertDatabaseCount('referral_codes', 0);
     }
 
     public function test_update_profile_returns_422_when_the_phone_is_already_used(): void
@@ -115,7 +114,7 @@ class ProfileUpdateTest extends TestCase
             ->assertJsonPath('data.name', 'Updated')
             ->assertJsonPath('data.phone', '6281234567890');
 
-        $this->assertDatabaseCount('referral_codes', 1);
+        $this->assertDatabaseCount('referral_codes', 0);
     }
 
     public function test_update_profile_returns_422_when_the_referral_code_does_not_exist(): void
@@ -135,7 +134,7 @@ class ProfileUpdateTest extends TestCase
 
     public function test_update_profile_stores_a_referral_and_issues_the_users_own_code(): void
     {
-        $referrer = User::factory()->create();
+        $referrer = User::factory()->marketing()->create();
         ReferralCode::factory()->create([
             'user_id' => $referrer->id,
             'code' => 'K7MQ2P9X',
@@ -149,10 +148,8 @@ class ProfileUpdateTest extends TestCase
             'referral_code' => 'k7mq-2p9x',
         ]);
 
-        $response->assertOk();
-        $ownCode = $response->json('data.referral_code');
-        $this->assertIsString($ownCode);
-        $this->assertNotSame('K7MQ2P9X', $ownCode);
+        $response->assertOk()
+            ->assertJsonPath('data.referral_code', null);
 
         $this->assertDatabaseHas('referrals', [
             'referrer_user_id' => $referrer->id,
@@ -264,7 +261,7 @@ class ProfileUpdateTest extends TestCase
 
     public function test_referral_code_check_returns_whether_the_code_can_be_used(): void
     {
-        $referrer = User::factory()->create();
+        $referrer = User::factory()->marketing()->create();
         ReferralCode::factory()->create([
             'user_id' => $referrer->id,
             'code' => 'K7MQ2P9X',
@@ -303,36 +300,21 @@ class ProfileUpdateTest extends TestCase
             ->assertJsonPath('message', 'Unauthenticated.');
     }
 
-    public function test_referral_show_creates_a_code_and_returns_the_same_code_again(): void
+    public function test_referral_show_returns_403_for_a_reguler_user(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $first = $this->signedApi('GET', '/api/user/referral/show');
-
-        $first->assertOk()
-            ->assertJsonPath('message', 'Referral code retrieved.');
-
-        $code = $first->json('data.referral_code');
-
-        $this->assertIsString($code);
-        $this->assertSame(7, strlen($code));
-        $this->assertSame($code, Str::upper($code));
-        $this->assertDatabaseHas('referral_codes', [
-            'user_id' => $user->id,
-            'code' => $code,
-        ]);
-
         $this->signedApi('GET', '/api/user/referral/show')
-            ->assertOk()
-            ->assertJsonPath('data.referral_code', $code);
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Only marketing users can access this.');
 
-        $this->assertSame(1, ReferralCode::query()->where('user_id', $user->id)->count());
+        $this->assertDatabaseCount('referral_codes', 0);
     }
 
-    public function test_referral_show_returns_the_existing_code(): void
+    public function test_referral_show_returns_the_issued_code_for_a_marketing_user(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->marketing()->create();
         ReferralCode::factory()->create([
             'user_id' => $user->id,
             'code' => 'K7MQ2P9',
@@ -341,7 +323,21 @@ class ProfileUpdateTest extends TestCase
 
         $this->signedApi('GET', '/api/user/referral/show')
             ->assertOk()
+            ->assertJsonPath('message', 'Referral code retrieved.')
             ->assertJsonPath('data.referral_code', 'K7MQ2P9');
+
+        $this->assertSame(1, ReferralCode::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_referral_show_returns_404_when_a_marketing_user_has_no_code(): void
+    {
+        Sanctum::actingAs(User::factory()->marketing()->create());
+
+        $this->signedApi('GET', '/api/user/referral/show')
+            ->assertNotFound()
+            ->assertJsonPath('message', 'A referral code has not been issued.');
+
+        $this->assertDatabaseCount('referral_codes', 0);
     }
 
     public function test_referral_show_returns_401_when_the_user_is_not_signed_in(): void

@@ -2,28 +2,35 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Requests\Api\CheckReferralCodeRequest;
 use App\Models\ReferralCode;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ReferralCodeController extends ApiController
 {
     /**
-     * Return the signed-in user's share code, creating one when they do not have one yet.
+     * Return the signed-in marketing user's share code.
+     *
+     * The code is created when an admin upgrades the user. This endpoint does not create one.
      */
     public function show(Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        $code = ReferralCode::query()
+            ->where('user_id', $request->user()?->id)
+            ->first();
+
+        if ($code === null) {
+            return $this->error('A referral code has not been issued.', 404);
+        }
 
         return $this->success(
             data: [
                 /**
                  * @example K7MQ2P9
                  */
-                'referral_code' => ReferralCode::issueFor($user)->code,
+                'referral_code' => $code->code,
             ],
             message: 'Referral code retrieved.',
         );
@@ -34,8 +41,10 @@ class ReferralCodeController extends ApiController
      */
     public function check(CheckReferralCodeRequest $request): JsonResponse
     {
-        $code = ReferralCode::query()->where('code', $request->validated('code'))->first();
-        $valid = $code !== null && $code->user_id !== $request->user()?->id;
+        $code = ReferralCode::query()->with('user')->where('code', $request->validated('code'))->first();
+        $valid = $code !== null
+            && $code->user?->role === UserRole::Marketing
+            && $code->user_id !== $request->user()?->id;
 
         return $this->success(
             data: [
