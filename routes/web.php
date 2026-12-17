@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\ApiClientController;
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GfImportController;
 use App\Http\Controllers\Admin\ProductController;
@@ -38,9 +39,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('admins', AdminController::class)->except(['show']);
 
-        Route::get('products', [ProductController::class, 'index'])->name('products.index');
-        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
-        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::prefix('products')->name('products.')->group(function (): void {
+            Route::get('/', [ProductController::class, 'index'])->name('index');
+            Route::get('{product}/edit', [ProductController::class, 'edit'])->name('edit');
+            Route::put('{product}', [ProductController::class, 'update'])->name('update');
+        });
+
+        Route::prefix('categories')->name('categories.')->group(function (): void {
+            Route::get('/', [CategoryController::class, 'index'])->name('index');
+            Route::get('{group}', [CategoryController::class, 'edit'])->whereNumber('group')->name('edit');
+            Route::put('{group}', [CategoryController::class, 'update'])->whereNumber('group')->name('update');
+        });
 
         Route::get('gf/import', [GfImportController::class, 'create'])->name('gf.import');
         Route::post('gf/import', [GfImportController::class, 'store'])->name('gf.import.store');

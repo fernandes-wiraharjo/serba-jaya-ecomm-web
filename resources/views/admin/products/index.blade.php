@@ -21,7 +21,7 @@
                 type="search"
                 value="{{ $search }}"
                 maxlength="100"
-                placeholder="Cari kode, nama, atau grup"
+                placeholder="Cari kode, nama, atau kategori"
                 class="min-w-0 flex-1 border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 sm:max-w-md"
             >
             <x-admin.button type="submit" icon="lucide:search">Cari</x-admin.button>
@@ -65,7 +65,7 @@
                             <dl class="mt-0.5 grid gap-0.5">
                                 @if ($product->group_name !== '')
                                     <div class="grid grid-cols-[3.25rem_minmax(0,1fr)] items-baseline gap-1.5">
-                                        <dt class="text-[0.68rem] font-semibold tracking-wide text-slate-500 uppercase">Grup</dt>
+                                        <dt class="text-[0.68rem] font-semibold tracking-wide text-slate-500 uppercase">Kategori</dt>
                                         <dd class="min-w-0 truncate text-xs font-semibold" title="{{ $product->group_name }}">{{ $product->group_name }}</dd>
                                     </div>
                                 @endif

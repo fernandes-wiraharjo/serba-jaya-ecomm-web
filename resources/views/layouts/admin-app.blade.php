@@ -92,6 +92,18 @@
                         <span>Produk</span>
                     </a>
 
+                    <a
+                        href="{{ route('admin.categories.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.categories.*'),
+                        ])
+                    >
+                        <x-icon name="lucide:tags" width="1rem" height="1rem" />
+                        <span>Kategori</span>
+                    </a>
+
                     <div>
                         <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Integrasi GF</div>
                         <a

@@ -30,7 +30,7 @@
                     <dd class="mt-0.5 font-semibold">{{ $product->name }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-slate-500">Grup GF</dt>
+                    <dt class="text-xs text-slate-500">Kategori</dt>
                     <dd class="mt-0.5 font-semibold">{{ $product->group_name !== '' ? $product->group_name : '—' }}</dd>
                 </div>
                 <div>
@@ -111,28 +111,12 @@
                         @enderror
                     </div>
 
-                    <div class="grid gap-x-3 sm:grid-cols-3">
-                        <div class="mb-3">
-                            <label for="category" class="{{ $label }}">Kategori</label>
-                            <input id="category" class="{{ $control }}" type="text" name="category" value="{{ old('category', $product->detail?->category) }}" maxlength="100">
-                            @error('category')
-                                <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="mb-3">
-                            <label for="kind" class="{{ $label }}">Jenis</label>
-                            <input id="kind" class="{{ $control }}" type="text" name="kind" value="{{ old('kind', $product->detail?->kind) }}" maxlength="100">
-                            @error('kind')
-                                <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="mb-3">
-                            <label for="weight" class="{{ $label }}">Berat</label>
-                            <input id="weight" class="{{ $control }}" type="text" name="weight" value="{{ old('weight', $product->detail?->weight) }}" maxlength="50" placeholder="5 kg">
-                            @error('weight')
-                                <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div class="mb-3 sm:max-w-xs">
+                        <label for="weight" class="{{ $label }}">Berat</label>
+                        <input id="weight" class="{{ $control }}" type="text" name="weight" value="{{ old('weight', $product->detail?->weight) }}" maxlength="50" placeholder="5 kg">
+                        @error('weight')
+                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="mb-3 sm:max-w-xs">

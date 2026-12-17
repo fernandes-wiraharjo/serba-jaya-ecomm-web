@@ -77,7 +77,7 @@ class AdminProductTest extends TestCase
             ->assertOk()
             ->assertSee('SMB0001')
             ->assertSee('BERAS PULEN 5 KG')
-            ->assertSee('Grup')
+            ->assertSee('Kategori')
             ->assertSee('BERAS & TEPUNG')
             ->assertSee('Stok')
             ->assertSee('PCS')

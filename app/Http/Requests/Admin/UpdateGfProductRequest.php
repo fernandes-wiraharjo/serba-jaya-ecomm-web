@@ -22,7 +22,7 @@ class UpdateGfProductRequest extends FormRequest
     {
         $merge = [];
 
-        foreach (['description', 'category', 'kind', 'weight'] as $field) {
+        foreach (['description', 'weight'] as $field) {
             $value = $this->input($field);
 
             if (! is_string($value)) {
@@ -51,8 +51,6 @@ class UpdateGfProductRequest extends FormRequest
     {
         return [
             'description' => ['nullable', 'string', 'max:5000'],
-            'category' => ['nullable', 'string', 'max:100'],
-            'kind' => ['nullable', 'string', 'max:100'],
             'weight' => ['nullable', 'string', 'max:50'],
             'reward_points' => ['required', 'integer', 'min:0', 'max:100000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],

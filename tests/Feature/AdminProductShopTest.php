@@ -56,6 +56,8 @@ class AdminProductShopTest extends TestCase
             ->assertOk()
             ->assertSee('SMB0001')
             ->assertSee('Deskripsi')
+            ->assertSee('Kategori')
+            ->assertDontSee('Jenis')
             ->assertSee('Harga satuan')
             ->assertSee('Harga grosir')
             ->assertDontSee('Harga member')
@@ -84,8 +86,8 @@ class AdminProductShopTest extends TestCase
         $detail = $product->detail;
         $this->assertInstanceOf(GfProductDetail::class, $detail);
         $this->assertSame('Beras premium untuk kebutuhan keluarga sehari-hari.', $detail->description);
-        $this->assertSame('Makanan', $detail->category);
-        $this->assertSame('Beras', $detail->kind);
+        $this->assertNull($detail->category);
+        $this->assertNull($detail->kind);
         $this->assertSame('5 kg', $detail->weight);
         $this->assertNull($detail->member_price);
         $this->assertSame(3, $detail->reward_points);

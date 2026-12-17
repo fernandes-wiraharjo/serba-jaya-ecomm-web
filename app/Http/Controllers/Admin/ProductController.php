@@ -102,8 +102,6 @@ class ProductController extends Controller
 
         $detail->fill($request->safe()->only([
             'description',
-            'category',
-            'kind',
             'weight',
             'reward_points',
         ]))->save();
