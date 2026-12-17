@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\EmailRegistrationController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReferralCodeController;
@@ -20,6 +21,9 @@ Route::prefix('products')->group(function (): void {
 Route::prefix('auth')->group(function (): void {
     Route::get('google/url', [SocialAuthController::class, 'googleUrl'])->name('api.auth.google.url');
     Route::post('google', [SocialAuthController::class, 'google'])->name('api.auth.google');
+    Route::post('register', [EmailRegistrationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('api.auth.register');
     // Apple sign-in is disabled for now.
     // Route::post('apple', [SocialAuthController::class, 'apple'])->name('api.auth.apple');
 });

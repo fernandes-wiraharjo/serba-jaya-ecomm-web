@@ -175,9 +175,31 @@ class ApiIntroduction
         }
         ```
 
+        ## Register by email
+
+        `POST /api/auth/register`
+
+        Use this when the app already has the email and name, for example after the Google SDK returns them, and does not want to send a Google identity token. The request still needs the API signature headers. A JSON body is part of the signature payload.
+
+        ```json
+        {
+          "email": "buyer@example.com",
+          "name": "Buyer",
+          "device_name": "iPhone 16"
+        }
+        ```
+
+        `email` and `name` are required. `device_name` is optional and defaults to `mobile`. It only labels the Sanctum token. The email is stored in lowercase.
+
+        A new email creates a reguler account and returns a Sanctum bearer token. The same email signs in to that account again. A later call does not change the saved name, role, or profile. This API does not check the address with Google.
+
+        Phone, birth date, gender, and the profile photo are still saved with `POST /api/user/profile/update`.
+
+        The response matches Google sign-in: `data.token` and `data.user` with `id`, `name`, and `email`. The message is `Signed in.`
+
         ## Update profile
 
-        Google sign-in stores the name and email. `POST /api/user/profile/update` saves the rest for the signed-in user, and the same request updates that profile later. Send the Sanctum bearer token and the API signature headers. Send the current name, phone, birth date, and gender each time. A missing birth date or gender is stored as null.
+        Email registration and Google sign-in store the name and email. `POST /api/user/profile/update` saves the rest for the signed-in user, and the same request updates that profile later. Send the Sanctum bearer token and the API signature headers. Send the current name, phone, birth date, and gender each time. A missing birth date or gender is stored as null.
 
         The profile photo is not part of the signature. Sign the text fields only, exactly as sent.
 
