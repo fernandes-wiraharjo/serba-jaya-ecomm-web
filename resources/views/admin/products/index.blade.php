@@ -83,9 +83,9 @@
                                         <span class="text-right whitespace-nowrap">
                                             @if ($price && $promo?->isActive())
                                                 <span class="text-slate-400 line-through">{{ $rupiah($price->amount) }}</span>
-                                                {{ $rupiah($promo->amount) }} <span class="font-medium text-slate-500">{{ $price->unit }}</span>
+                                                {{ $rupiah($promo->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span>
                                             @elseif ($price)
-                                                {{ $rupiah($price->amount) }} <span class="font-medium text-slate-500">{{ $price->unit }}</span>
+                                                {{ $rupiah($price->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span>
                                             @else
                                                 —
                                             @endif
