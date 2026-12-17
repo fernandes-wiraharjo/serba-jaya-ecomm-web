@@ -1,7 +1,7 @@
 @extends('layouts.admin-app')
 
-@section('title', 'API clients')
-@section('heading', 'API clients')
+@section('title', 'Klien API')
+@section('heading', 'Klien API')
 
 @section('heading-icon')
     <x-icon name="lucide:key-round" width="1.05rem" height="1.05rem" />
@@ -13,7 +13,7 @@
             href="{{ route('admin.api-clients.create') }}"
             icon="lucide:plus"
         >
-            Add API client
+            Tambah klien API
         </x-admin.button>
     </div>
 
@@ -22,11 +22,11 @@
             <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Client ID</th>
-                        <th>Secret</th>
-                        <th>Created</th>
-                        <th class="text-right">Actions</th>
+                        <th>Nama</th>
+                        <th>ID klien</th>
+                        <th>Rahasia</th>
+                        <th>Dibuat</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -35,7 +35,7 @@
                             <td><strong>{{ $apiClient->name }}</strong></td>
                             <td><code>{{ $apiClient->client_id }}</code></td>
                             <td><code>{{ $apiClient->secret }}</code></td>
-                            <td>{{ $apiClient->created_at?->format('M j, Y') }}</td>
+                            <td>{{ $apiClient->created_at?->translatedFormat('j M Y') }}</td>
                             <td>
                                 <div class="flex flex-wrap justify-end gap-1.5">
                                     <x-admin.button
@@ -45,13 +45,13 @@
                                         icon-width="1rem"
                                         icon-height="1rem"
                                     >
-                                        Edit
+                                        Ubah
                                     </x-admin.button>
 
                                     <form
                                         method="POST"
                                         action="{{ route('admin.api-clients.regenerate', $apiClient) }}"
-                                        onsubmit="return confirm('Regenerate this secret? The current secret will stop working.')"
+                                        onsubmit="return confirm('Buat ulang rahasia ini? Rahasia yang sekarang akan berhenti berfungsi.')"
                                     >
                                         @csrf
                                         <x-admin.button
@@ -61,14 +61,14 @@
                                             icon-width="1rem"
                                             icon-height="1rem"
                                         >
-                                            Regenerate
+                                            Buat ulang
                                         </x-admin.button>
                                     </form>
 
                                     <form
                                         method="POST"
                                         action="{{ route('admin.api-clients.destroy', $apiClient) }}"
-                                        onsubmit="return confirm('Delete this API client?')"
+                                        onsubmit="return confirm('Hapus klien API ini?')"
                                     >
                                         @csrf
                                         @method('DELETE')
@@ -79,7 +79,7 @@
                                             icon-width="1rem"
                                             icon-height="1rem"
                                         >
-                                            Delete
+                                            Hapus
                                         </x-admin.button>
                                     </form>
                                 </div>
@@ -87,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-3 py-4 text-center text-slate-500">No API clients found.</td>
+                            <td colspan="5" class="px-3 py-4 text-center text-slate-500">Tidak ada klien API.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -1,7 +1,7 @@
 @extends('layouts.admin-app')
 
-@section('title', 'Admins')
-@section('heading', 'Admins')
+@section('title', 'Admin')
+@section('heading', 'Admin')
 
 @section('heading-icon')
     <x-icon name="lucide:shield-user" width="1.05rem" height="1.05rem" />
@@ -9,13 +9,13 @@
 
 @section('content')
     <div class="mb-3 flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-        <p>Manage admin accounts that can access this panel.</p>
+        <p>Kelola akun admin yang dapat mengakses panel ini.</p>
 
         <x-admin.button
             href="{{ route('admin.admins.create') }}"
             icon="lucide:plus"
         >
-            Add admin
+            Tambah admin
         </x-admin.button>
     </div>
 
@@ -24,10 +24,10 @@
             <table class="w-full border-collapse text-left text-[0.8125rem] [&_td]:border-b [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_th]:text-slate-500">
                 <thead>
                     <tr>
-                        <th>Name</th>
+                        <th>Nama</th>
                         <th>Email</th>
-                        <th>Created</th>
-                        <th class="text-right">Actions</th>
+                        <th>Dibuat</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -36,11 +36,11 @@
                             <td>
                                 <strong>{{ $managedAdmin->name }}</strong>
                                 @if (auth('admin')->id() === $managedAdmin->id)
-                                    <span class="ml-1.5 text-xs font-medium text-teal-700">You</span>
+                                    <span class="ml-1.5 text-xs font-medium text-teal-700">Anda</span>
                                 @endif
                             </td>
                             <td>{{ $managedAdmin->email }}</td>
-                            <td>{{ $managedAdmin->created_at?->format('M j, Y') }}</td>
+                            <td>{{ $managedAdmin->created_at?->translatedFormat('j M Y') }}</td>
                             <td>
                                 <div class="flex flex-wrap justify-end gap-1.5">
                                     <x-admin.button
@@ -50,14 +50,14 @@
                                         icon-width="1rem"
                                         icon-height="1rem"
                                     >
-                                        Edit
+                                        Ubah
                                     </x-admin.button>
 
                                     @can('delete', $managedAdmin)
                                         <form
                                             method="POST"
                                             action="{{ route('admin.admins.destroy', $managedAdmin) }}"
-                                            onsubmit="return confirm('Delete this admin account?')"
+                                            onsubmit="return confirm('Hapus akun admin ini?')"
                                         >
                                             @csrf
                                             @method('DELETE')
@@ -68,7 +68,7 @@
                                                 icon-width="1rem"
                                                 icon-height="1rem"
                                             >
-                                                Delete
+                                                Hapus
                                             </x-admin.button>
                                         </form>
                                     @endcan
@@ -77,7 +77,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-3 py-4 text-center text-slate-500">No admins found.</td>
+                            <td colspan="4" class="px-3 py-4 text-center text-slate-500">Tidak ada admin.</td>
                         </tr>
                     @endforelse
                 </tbody>

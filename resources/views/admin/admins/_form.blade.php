@@ -1,7 +1,7 @@
 @csrf
 
 <div class="mb-3">
-    <label for="name" class="mb-1 block text-[0.8125rem] font-medium">Name</label>
+    <label for="name" class="mb-1 block text-[0.8125rem] font-medium">Nama</label>
     <input
         id="name"
         class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
@@ -35,9 +35,9 @@
 
 <div class="mb-3">
     <label for="password" class="mb-1 block text-[0.8125rem] font-medium">
-        Password
+        Kata sandi
         @isset($admin)
-            <span class="font-normal text-slate-500">(leave blank to keep current)</span>
+            <span class="font-normal text-slate-500">(kosongkan untuk mempertahankan yang sekarang)</span>
         @endisset
     </label>
     <input
@@ -54,7 +54,7 @@
 </div>
 
 <div class="mb-3">
-    <label for="password_confirmation" class="mb-1 block text-[0.8125rem] font-medium">Confirm password</label>
+    <label for="password_confirmation" class="mb-1 block text-[0.8125rem] font-medium">Ulangi kata sandi</label>
     <input
         id="password_confirmation"
         class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"

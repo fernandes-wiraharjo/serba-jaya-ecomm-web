@@ -32,6 +32,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        config([
+            'sweetalert.confirm.title' => 'Yakin?',
+            'sweetalert.confirm.confirm_button_text' => 'Ya',
+            'sweetalert.confirm.cancel_button_text' => 'Batal',
+            'sweetalert.confirm_delete.title' => 'Yakin?',
+            'sweetalert.confirm_delete.text' => 'Tindakan ini tidak bisa dibatalkan.',
+            'sweetalert.confirm_delete.confirm_button_text' => 'Ya, hapus',
+            'sweetalert.confirm_delete.cancel_button_text' => 'Batal',
+        ]);
+
         Password::defaults(function () {
             $rule = Password::min(8)
                 ->mixedCase()

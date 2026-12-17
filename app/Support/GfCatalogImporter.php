@@ -33,11 +33,11 @@ class GfCatalogImporter
         $parsed = match ($extension) {
             'xml' => $this->parseXml($file->getContent()),
             'xlsx' => $this->parseXlsx($file),
-            default => throw new InvalidArgumentException('This file is not a GF product export.'),
+            default => throw new InvalidArgumentException('Berkas ini bukan ekspor produk GF.'),
         };
 
         if ($parsed['products'] === [] && $parsed['promotion_only'] === []) {
-            throw new InvalidArgumentException('This file has no GF products.');
+            throw new InvalidArgumentException('Berkas ini tidak berisi produk GF.');
         }
 
         return $this->persist($parsed, $admin, $this->filename($file));
@@ -170,7 +170,7 @@ class GfCatalogImporter
         libxml_use_internal_errors($previous);
 
         if (! $document instanceof SimpleXMLElement || $document->getName() !== 'masterBarang') {
-            throw new InvalidArgumentException('This file is not a GF product export.');
+            throw new InvalidArgumentException('Berkas ini bukan ekspor produk GF.');
         }
 
         $products = [];
@@ -376,7 +376,7 @@ class GfCatalogImporter
                 public function array(array $array): void {}
             }, $file, null, ExcelFormat::XLSX);
         } catch (NoTypeDetectedException|SpreadsheetReaderException) {
-            throw new InvalidArgumentException('This file is not a GF product export.');
+            throw new InvalidArgumentException('Berkas ini bukan ekspor produk GF.');
         }
 
         $products = [];
@@ -414,7 +414,7 @@ class GfCatalogImporter
         }
 
         if (! $sawProducts) {
-            throw new InvalidArgumentException('This file is not a GF product export.');
+            throw new InvalidArgumentException('Berkas ini bukan ekspor produk GF.');
         }
 
         foreach (array_keys($products) as $code) {
@@ -694,7 +694,7 @@ class GfCatalogImporter
 
             return Carbon::parse((string) $value)->toDateString();
         } catch (Throwable) {
-            throw new InvalidArgumentException('This file is not a GF product export.');
+            throw new InvalidArgumentException('Berkas ini bukan ekspor produk GF.');
         }
     }
 }

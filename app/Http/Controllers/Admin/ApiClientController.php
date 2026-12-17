@@ -52,7 +52,7 @@ class ApiClientController extends Controller
 
         return redirect()
             ->route('admin.api-clients.index')
-            ->with('success', 'API client created.');
+            ->with('success', 'Klien API dibuat.');
     }
 
     /**
@@ -78,7 +78,7 @@ class ApiClientController extends Controller
 
         return redirect()
             ->route('admin.api-clients.index')
-            ->with('success', 'API client updated.');
+            ->with('success', 'Klien API diperbarui.');
     }
 
     /**
@@ -96,7 +96,7 @@ class ApiClientController extends Controller
 
         return redirect()
             ->route('admin.api-clients.index')
-            ->with('success', 'Secret regenerated.');
+            ->with('success', 'Rahasia dibuat ulang.');
     }
 
     /**
@@ -110,6 +110,6 @@ class ApiClientController extends Controller
 
         return redirect()
             ->route('admin.api-clients.index')
-            ->with('success', 'API client deleted.');
+            ->with('success', 'Klien API dihapus.');
     }
 }

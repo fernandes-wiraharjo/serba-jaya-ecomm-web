@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin login')
+@section('title', 'Masuk admin')
 
 @section('body')
     <div class="shell flex min-h-screen items-center justify-center px-4 py-10">
@@ -9,9 +9,9 @@
                 {{ config('app.name', 'Serba Jaya') }}
             </div>
 
-            <h1 class="mb-2 text-3xl font-semibold tracking-tight text-slate-900">Admin login</h1>
+            <h1 class="mb-2 text-3xl font-semibold tracking-tight text-slate-900">Masuk admin</h1>
             <p class="lead mb-8 text-sm leading-6 text-slate-500">
-                Sign in with your admin credentials to manage the store.
+                Masuk dengan akun admin untuk mengelola toko.
             </p>
 
             <form method="POST" action="{{ route('admin.login.store') }}" class="space-y-4">
@@ -35,7 +35,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata sandi</label>
                     <input
                         id="password"
                         type="password"
@@ -51,14 +51,14 @@
 
                 <label class="remember flex items-center gap-2 text-sm text-slate-600">
                     <input id="remember" type="checkbox" name="remember" class="border-slate-300 text-teal-700 focus:ring-teal-600">
-                    Remember me
+                    Ingat saya
                 </label>
 
                 <button
                     type="submit"
                     class="w-full bg-teal-700 px-4 py-2.5 font-semibold text-white transition hover:bg-teal-800"
                 >
-                    Sign in
+                    Masuk
                 </button>
             </form>
         </div>

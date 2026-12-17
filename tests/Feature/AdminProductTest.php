@@ -29,9 +29,9 @@ class AdminProductTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.products.index'))
             ->assertOk()
-            ->assertSee('Products')
-            ->assertSee('Price levels are listed under each product.')
-            ->assertSee('No products yet.');
+            ->assertSee('Produk')
+            ->assertSee('Stok dan harga jual berasal dari GF. Harga satuan memakai tingkat 1, harga grosir memakai tingkat 2.')
+            ->assertSee('Belum ada produk.');
     }
 
     public function test_admin_sees_gf_product_stock_and_sell_price(): void
@@ -77,23 +77,24 @@ class AdminProductTest extends TestCase
             ->assertOk()
             ->assertSee('SMB0001')
             ->assertSee('BERAS PULEN 5 KG')
-            ->assertSee('Group')
+            ->assertSee('Grup')
             ->assertSee('BERAS & TEPUNG')
-            ->assertSee('Stock')
+            ->assertSee('Stok')
             ->assertSee('PCS')
             ->assertSee('415')
             ->assertSee('Aktif')
             ->assertSee('bg-emerald-100', false)
-            ->assertSee('Level')
+            ->assertSee('Harga satuan')
+            ->assertSee('Harga grosir')
             ->assertSee('Rp '.Number::format(74400, locale: 'id'), false)
             ->assertSee('Rp '.Number::format(892200, locale: 'id'), false)
-            ->assertSee('Rp '.Number::format(70000, locale: 'id'), false)
+            ->assertDontSee('Rp '.Number::format(70000, locale: 'id'), false)
             ->assertSee('DUS')
             ->assertSee('SMB0002')
             ->assertSee('BERAS PREMIUM 5 KG')
             ->assertSee('Nonaktif')
             ->assertSee('bg-red-50', false)
-            ->assertSee('Edit')
+            ->assertSee('Ubah')
             ->assertSee('images/product-placeholder.svg', false)
             ->assertSee('—');
     }
@@ -107,12 +108,12 @@ class AdminProductTest extends TestCase
             ->get(route('admin.products.index'))
             ->assertOk()
             ->assertSee('sm:flex', false)
-            ->assertSee('Showing', false)
+            ->assertSee('Menampilkan', false)
             ->assertSee('font-medium">20', false)
             ->assertSee('font-medium">21', false)
-            ->assertSee('results', false)
-            ->assertSee('Previous')
-            ->assertSee('Next');
+            ->assertSee('hasil', false)
+            ->assertSee('Sebelumnya')
+            ->assertSee('Berikutnya');
     }
 
     #[TestWith(['pulen', 'BERAS PULEN 5 KG', 'SABUN CUCI PIRING'])]
@@ -152,7 +153,7 @@ class AdminProductTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.products.index', ['q' => 'tidakada']))
             ->assertOk()
-            ->assertSee('No products match your search.')
+            ->assertSee('Tidak ada produk yang cocok dengan pencarian.')
             ->assertDontSee('BERAS PULEN 5 KG');
     }
 
@@ -171,6 +172,6 @@ class AdminProductTest extends TestCase
             ->assertSee('CARI PRODUK')
             ->assertDontSee('LAIN PRODUK')
             ->assertSee('q=CARI&amp;page=2', false)
-            ->assertSee('Next');
+            ->assertSee('Berikutnya');
     }
 }

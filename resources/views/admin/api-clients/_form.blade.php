@@ -1,7 +1,7 @@
 @csrf
 
 <div class="mb-3">
-    <label for="name" class="mb-1 block text-[0.8125rem] font-medium">Name</label>
+    <label for="name" class="mb-1 block text-[0.8125rem] font-medium">Nama</label>
     <input
         id="name"
         class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"

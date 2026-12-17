@@ -55,10 +55,11 @@ class AdminProductShopTest extends TestCase
             ->get(route('admin.products.edit', $product))
             ->assertOk()
             ->assertSee('SMB0001')
-            ->assertSee('Description')
-            ->assertSee('Member price')
-            ->assertSee('Quantity prices')
-            ->assertSee('Level 1');
+            ->assertSee('Deskripsi')
+            ->assertSee('Harga satuan')
+            ->assertSee('Harga grosir')
+            ->assertDontSee('Harga member')
+            ->assertDontSee('Harga kuantitas');
 
         $this->actingAs($admin, 'admin')
             ->put(route('admin.products.update', $product), [
@@ -71,10 +72,6 @@ class AdminProductShopTest extends TestCase
                 'image' => UploadedFile::fake()->image('beras.jpg', 1400, 800),
                 'quantity_prices' => [
                     ['min_quantity' => 1, 'max_quantity' => 4, 'amount' => 68900],
-                    ['min_quantity' => 5, 'max_quantity' => 9, 'amount' => 67500],
-                    ['min_quantity' => 10, 'max_quantity' => '', 'amount' => 66000],
-                    ['min_quantity' => '', 'max_quantity' => '', 'amount' => ''],
-                    ['min_quantity' => '', 'max_quantity' => '', 'amount' => ''],
                 ],
             ])
             ->assertRedirect(route('admin.products.edit', $product))
@@ -90,7 +87,7 @@ class AdminProductShopTest extends TestCase
         $this->assertSame('Makanan', $detail->category);
         $this->assertSame('Beras', $detail->kind);
         $this->assertSame('5 kg', $detail->weight);
-        $this->assertSame(68500, $detail->member_price);
+        $this->assertNull($detail->member_price);
         $this->assertSame(3, $detail->reward_points);
         $this->assertSame('public', $detail->image_disk);
         $this->assertNotNull($detail->image_path);
@@ -101,11 +98,7 @@ class AdminProductShopTest extends TestCase
         $this->assertSame(1200, $stored->width());
         $this->assertLessThan(1200, $stored->height());
 
-        $this->assertSame(3, $product->quantityPrices()->count());
-        $openEnded = GfProductQuantityPrice::query()->where('gf_product_id', $product->id)->where('min_quantity', 10)->first();
-        $this->assertNotNull($openEnded);
-        $this->assertNull($openEnded->max_quantity);
-        $this->assertSame(66000, $openEnded->amount);
+        $this->assertSame(0, $product->quantityPrices()->count());
 
         $this->actingAs($admin, 'admin')
             ->put(route('admin.products.update', $product), [
@@ -113,16 +106,11 @@ class AdminProductShopTest extends TestCase
                 'category' => 'Makanan',
                 'kind' => 'Beras',
                 'weight' => '5 kg',
-                'member_price' => 68500,
                 'reward_points' => 3,
-                'quantity_prices' => [
-                    ['min_quantity' => 1, 'max_quantity' => 4, 'amount' => 68000],
-                ],
             ])
             ->assertRedirect(route('admin.products.edit', $product));
 
-        $this->assertSame(1, $product->quantityPrices()->count());
-        $this->assertSame(68000, $product->quantityPrices()->first()?->amount);
+        $this->assertSame(0, $product->quantityPrices()->count());
         Storage::disk('public')->assertExists($files[0]);
     }
 
@@ -175,17 +163,14 @@ class AdminProductShopTest extends TestCase
             ->put(route('admin.products.update', $product), [
                 'reward_points' => 0,
                 'image' => UploadedFile::fake()->create('notes.txt', 20, 'text/plain'),
+                'member_price' => 68500,
                 'quantity_prices' => [
-                    ['min_quantity' => 1, 'max_quantity' => '', 'amount' => ''],
                     ['min_quantity' => 1, 'max_quantity' => 4, 'amount' => 1000],
-                    ['min_quantity' => 3, 'max_quantity' => 6, 'amount' => 900],
                 ],
             ])
             ->assertRedirect(route('admin.products.edit', $product))
             ->assertSessionHasErrors([
                 'image',
-                'quantity_prices.0.amount',
-                'quantity_prices.2.min_quantity',
             ]);
 
         $this->assertSame(415, $product->fresh()->stock);

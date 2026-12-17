@@ -46,7 +46,7 @@ class AdminController extends Controller
 
         return redirect()
             ->route('admin.admins.index')
-            ->with('success', 'Admin created successfully.');
+            ->with('success', 'Admin berhasil dibuat.');
     }
 
     /**
@@ -76,7 +76,7 @@ class AdminController extends Controller
 
         return redirect()
             ->route('admin.admins.index')
-            ->with('success', 'Admin updated successfully.');
+            ->with('success', 'Admin berhasil diperbarui.');
     }
 
     /**
@@ -90,6 +90,6 @@ class AdminController extends Controller
 
         return redirect()
             ->route('admin.admins.index')
-            ->with('success', 'Admin deleted successfully.');
+            ->with('success', 'Admin berhasil dihapus.');
     }
 }

@@ -32,14 +32,14 @@ class GfImportTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.gf.import'))
             ->assertOk()
-            ->assertSee('GF Integration')
-            ->assertSee('Import from GF')
-            ->assertSee('0 products from GF.')
-            ->assertSee('GF is the source of truth for stock.')
-            ->assertSee('Import this GF file?', false)
-            ->assertSee('Matching products are updated from the file, including stock.', false)
-            ->assertSee('Import log')
-            ->assertSee('No imports yet.')
+            ->assertSee('Integrasi GF')
+            ->assertSee('Impor dari GF')
+            ->assertSee('0 produk dari GF.')
+            ->assertSee('GF adalah sumber kebenaran untuk stok.')
+            ->assertSee('Impor berkas GF ini?', false)
+            ->assertSee('Produk yang cocok diperbarui dari berkas, termasuk stok.', false)
+            ->assertSee('Catatan impor')
+            ->assertSee('Belum ada impor.')
             ->assertDontSee('Run the pending GF migration before importing.');
     }
 
@@ -73,7 +73,7 @@ class GfImportTest extends TestCase
             $this->productXml('SMB0001', 'BERAS PULEN 5 KG', 415, promo: true, units: 2),
         ]), 'master-barang.xml')
             ->assertRedirect(route('admin.gf.import'))
-            ->assertSessionHas('success', 'GF import finished. Created 1, updated 0.');
+            ->assertSessionHas('success', 'Impor GF selesai. Dibuat 1, diperbarui 0.');
 
         $product = GfProduct::query()->where('code', 'SMB0001')->first();
 
@@ -105,7 +105,7 @@ class GfImportTest extends TestCase
         $this->upload($admin, $this->catalogXml([
             $this->productXml('SMB0001', 'BERAS BARU', 3, promo: false, units: 1),
         ]), 'master-barang.xml')
-            ->assertSessionHas('success', 'GF import finished. Created 0, updated 1.');
+            ->assertSessionHas('success', 'Impor GF selesai. Dibuat 0, diperbarui 1.');
 
         $product->refresh();
 
@@ -126,7 +126,7 @@ class GfImportTest extends TestCase
             ->get(route('admin.gf.import'))
             ->assertSee('Agent Test')
             ->assertSee('master-barang.xml')
-            ->assertSee(now()->format('M j, Y g:i A'), false);
+            ->assertSee(now()->locale('id')->translatedFormat('j M Y H:i'), false);
     }
 
     public function test_import_leaves_products_missing_from_the_file(): void
@@ -141,7 +141,7 @@ class GfImportTest extends TestCase
         $this->upload($admin, $this->catalogXml([
             $this->productXml('SMB0002', 'BERAS PREMIUM 5 KG', 4, promo: false, units: 1),
         ]), 'master-barang.xml')
-            ->assertSessionHas('success', 'GF import finished. Created 0, updated 1.');
+            ->assertSessionHas('success', 'Impor GF selesai. Dibuat 0, diperbarui 1.');
 
         $this->assertSame(415, GfProduct::query()->where('code', 'SMB0001')->firstOrFail()->stock);
         $this->assertSame(4, GfProduct::query()->where('code', 'SMB0002')->firstOrFail()->stock);
@@ -156,7 +156,7 @@ class GfImportTest extends TestCase
         ]), 'master-barang.xml');
 
         $this->upload($admin, $this->spreadsheet(), 'master-barang.xlsx')
-            ->assertSessionHas('success', 'GF import finished. Created 0, updated 1.');
+            ->assertSessionHas('success', 'Impor GF selesai. Dibuat 0, diperbarui 1.');
 
         $product = GfProduct::query()->where('code', 'SMB0001')->first();
 
@@ -182,7 +182,7 @@ class GfImportTest extends TestCase
 
         $this->upload($admin, '<catalog></catalog>', 'notes.xml')
             ->assertRedirect(route('admin.gf.import'))
-            ->assertSessionHas('error', 'This file is not a GF product export.');
+            ->assertSessionHas('error', 'Berkas ini bukan ekspor produk GF.');
 
         $this->assertSame(0, GfProduct::query()->count());
         $this->assertSame(0, GfImport::query()->count());

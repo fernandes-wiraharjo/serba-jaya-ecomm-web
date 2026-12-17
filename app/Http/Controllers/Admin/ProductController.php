@@ -9,7 +9,6 @@ use App\Support\ProductImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Number;
 use Illuminate\View\View;
@@ -30,7 +29,11 @@ class ProductController extends Controller
         $products = null;
 
         if ($catalogReady) {
-            $query = GfProduct::query()->with('salePrices')->orderBy('code');
+            $query = GfProduct::query()
+                ->with(['salePrices' => function ($query): void {
+                    $query->whereIn('level', [1, 2]);
+                }])
+                ->orderBy('code');
 
             if ($shopReady) {
                 $query->with('detail');
@@ -53,6 +56,7 @@ class ProductController extends Controller
             'catalogReady' => $catalogReady,
             'products' => $products,
             'search' => $search,
+            'shopPriceLabels' => $this->shopPriceLabels(),
             'rupiah' => fn (int $amount): string => 'Rp '.Number::format($amount, locale: 'id'),
         ]);
     }
@@ -65,15 +69,18 @@ class ProductController extends Controller
         $this->authorize('update', $product);
 
         $shopReady = $this->shopReady();
-        $product->load('salePrices');
+        $product->load(['salePrices' => function ($query): void {
+            $query->whereIn('level', [1, 2]);
+        }]);
 
         if ($shopReady) {
-            $product->load(['detail', 'quantityPrices']);
+            $product->load('detail');
         }
 
         return view('admin.products.edit', [
             'product' => $product,
             'shopReady' => $shopReady,
+            'shopPriceLabels' => $this->shopPriceLabels(),
             'rupiah' => fn (int $amount): string => 'Rp '.Number::format($amount, locale: 'id'),
         ]);
     }
@@ -86,33 +93,20 @@ class ProductController extends Controller
         if (! $this->shopReady()) {
             return redirect()
                 ->route('admin.products.edit', $product)
-                ->with('error', 'Run the pending product shop migration before saving.');
+                ->with('error', 'Jalankan migrasi toko produk yang tertunda sebelum menyimpan.');
         }
 
         $detail = $product->detail()->firstOrNew();
         $previousDisk = $detail->image_disk;
         $previousPath = $detail->image_path;
 
-        DB::transaction(function () use ($request, $product, $detail): void {
-            $detail->fill($request->safe()->only([
-                'description',
-                'category',
-                'kind',
-                'weight',
-                'member_price',
-                'reward_points',
-            ]))->save();
-
-            if (! $request->exists('quantity_prices')) {
-                return;
-            }
-
-            $product->quantityPrices()->delete();
-
-            foreach ($request->quantityPrices() as $row) {
-                $product->quantityPrices()->create($row);
-            }
-        });
+        $detail->fill($request->safe()->only([
+            'description',
+            'category',
+            'kind',
+            'weight',
+            'reward_points',
+        ]))->save();
 
         if ($request->file('image') instanceof UploadedFile) {
             $stored = $images->store($request->file('image'), $product, $previousDisk, $previousPath);
@@ -130,7 +124,20 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Product details saved.');
+            ->with('success', 'Detail produk disimpan.');
+    }
+
+    /**
+     * Prices the shop sells. GF level 1 is the unit price and level 2 is the bulk quantity.
+     *
+     * @return array<int, string>
+     */
+    private function shopPriceLabels(): array
+    {
+        return [
+            1 => 'Harga satuan',
+            2 => 'Harga grosir',
+        ];
     }
 
     /**

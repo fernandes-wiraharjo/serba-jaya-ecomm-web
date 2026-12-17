@@ -40,13 +40,13 @@ class GfImportController extends Controller
     public function store(ImportGfCatalogRequest $request, GfCatalogImporter $importer): RedirectResponse
     {
         if (! $this->catalogReady()) {
-            return back()->with('error', 'Run the pending GF migration before importing.');
+            return back()->with('error', 'Jalankan migrasi GF yang tertunda sebelum mengimpor.');
         }
 
         $file = $request->file('file');
 
         if (! $file instanceof UploadedFile) {
-            return back()->with('error', 'This file is not a GF product export.');
+            return back()->with('error', 'Berkas ini bukan ekspor produk GF.');
         }
 
         $admin = $request->user('admin');
@@ -63,7 +63,7 @@ class GfImportController extends Controller
 
         return back()->with(
             'success',
-            "GF import finished. Created {$result->created}, updated {$result->updated}.",
+            "Impor GF selesai. Dibuat {$result->created}, diperbarui {$result->updated}.",
         );
     }
 

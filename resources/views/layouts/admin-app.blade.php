@@ -27,7 +27,7 @@
                 x-cloak
                 x-transition.opacity
                 @click="sidebarOpen = false"
-                aria-label="Close menu"
+                aria-label="Tutup menu"
             ></button>
 
             <aside
@@ -41,7 +41,7 @@
                         </span>
                         <div class="min-w-0">
                             <div class="text-xs font-semibold tracking-[0.18em] text-teal-300 uppercase">{{ config('app.name', 'Serba Jaya') }}</div>
-                            <div class="mt-0.5 text-xs text-[#9bb5b3]">Admin panel</div>
+                            <div class="mt-0.5 text-xs text-[#9bb5b3]">Panel admin</div>
                         </div>
                     </div>
 
@@ -50,7 +50,7 @@
                         class="inline-flex size-10 shrink-0 items-center justify-center border border-white/20 lg:hidden"
                         @click="sidebarOpen = false"
                     >
-                        <span class="sr-only">Close menu</span>
+                        <span class="sr-only">Tutup menu</span>
                         <x-icon name="lucide:x" />
                     </button>
                 </div>
@@ -65,7 +65,7 @@
                         ])
                     >
                         <x-icon name="lucide:layout-dashboard" width="1rem" height="1rem" />
-                        <span>Dashboard</span>
+                        <span>Dasbor</span>
                     </a>
 
                     <a
@@ -77,7 +77,7 @@
                         ])
                     >
                         <x-icon name="lucide:users" width="1rem" height="1rem" />
-                        <span>Users</span>
+                        <span>Pengguna</span>
                     </a>
 
                     <a
@@ -89,11 +89,11 @@
                         ])
                     >
                         <x-icon name="lucide:package" width="1rem" height="1rem" />
-                        <span>Products</span>
+                        <span>Produk</span>
                     </a>
 
                     <div>
-                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">GF Integration</div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Integrasi GF</div>
                         <a
                             href="{{ route('admin.gf.import') }}"
                             @click="sidebarOpen = false"
@@ -103,7 +103,7 @@
                             ])
                         >
                             <x-icon name="lucide:file-up" width="1rem" height="1rem" />
-                            <span>Import from GF</span>
+                            <span>Impor dari GF</span>
                         </a>
                     </div>
 
@@ -116,7 +116,7 @@
                         ])
                     >
                         <x-icon name="lucide:shield-user" width="1rem" height="1rem" />
-                        <span>Admins</span>
+                        <span>Admin</span>
                     </a>
 
                     <a
@@ -128,7 +128,7 @@
                         ])
                     >
                         <x-icon name="lucide:key-round" width="1rem" height="1rem" />
-                        <span>API clients</span>
+                        <span>Klien API</span>
                     </a>
                 </nav>
 
@@ -144,8 +144,8 @@
                             type="submit"
                             variant="danger"
                             icon="lucide:log-out"
-                            title="Log out"
-                            aria-label="Log out"
+                            title="Keluar"
+                            aria-label="Keluar"
                         />
                     </form>
                 </div>
@@ -158,7 +158,7 @@
                         class="inline-flex size-10 shrink-0 items-center justify-center border border-slate-300 bg-white lg:hidden"
                         @click="sidebarOpen = true"
                     >
-                        <span class="sr-only">Open menu</span>
+                        <span class="sr-only">Buka menu</span>
                         <x-icon name="lucide:menu" />
                     </button>
 
@@ -168,7 +168,7 @@
                         </span>
                     @endif
 
-                    <h1 class="min-w-0 truncate text-base font-semibold">@yield('heading', 'Dashboard')</h1>
+                    <h1 class="min-w-0 truncate text-base font-semibold">@yield('heading', 'Dasbor')</h1>
                 </header>
 
                 <main class="p-3 lg:p-4">

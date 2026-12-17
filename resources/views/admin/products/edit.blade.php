@@ -1,7 +1,7 @@
 @extends('layouts.admin-app')
 
-@section('title', 'Edit product')
-@section('heading', 'Edit product')
+@section('title', 'Ubah produk')
+@section('heading', 'Ubah produk')
 
 @section('heading-icon')
     <x-icon name="lucide:package" width="1.05rem" height="1.05rem" />
@@ -15,26 +15,26 @@
 @section('content')
     <a href="{{ route('admin.products.index') }}" class="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900">
         <x-icon name="lucide:arrow-left" width="1rem" height="1rem" />
-        <span>Back to products</span>
+        <span>Kembali ke produk</span>
     </a>
 
     <div class="max-w-3xl border border-slate-200 bg-white">
         <div class="p-4">
             <dl class="mb-4 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-x-4 gap-y-2.5 border border-slate-200 bg-slate-50 p-3 text-sm">
                 <div>
-                    <dt class="text-xs text-slate-500">Code</dt>
+                    <dt class="text-xs text-slate-500">Kode</dt>
                     <dd class="mt-0.5 font-mono font-semibold">{{ $product->code }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-slate-500">Name</dt>
+                    <dt class="text-xs text-slate-500">Nama</dt>
                     <dd class="mt-0.5 font-semibold">{{ $product->name }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-slate-500">GF group</dt>
+                    <dt class="text-xs text-slate-500">Grup GF</dt>
                     <dd class="mt-0.5 font-semibold">{{ $product->group_name !== '' ? $product->group_name : '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs text-slate-500">Stock</dt>
+                    <dt class="text-xs text-slate-500">Stok</dt>
                     <dd class="mt-0.5 font-semibold">{{ \Illuminate\Support\Number::format($product->stock, locale: 'id') }} {{ $product->base_unit }}</dd>
                 </div>
                 <div>
@@ -56,28 +56,34 @@
                     </dd>
                 </div>
                 <div class="col-span-full">
-                    <dt class="text-xs text-slate-500">GF sell prices</dt>
+                    <dt class="text-xs text-slate-500">Harga jual GF</dt>
                     <dd class="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 font-medium">
-                        @forelse ($product->salePrices as $price)
-                            <span>Level {{ $price->level }}: {{ $rupiah($price->amount) }} {{ $price->unit }}</span>
-                        @empty
-                            —
-                        @endforelse
+                        @foreach ($shopPriceLabels as $level => $label)
+                            @php($price = $product->salePrices->firstWhere('level', $level))
+                            <span>
+                                {{ $label }}:
+                                @if ($price)
+                                    {{ $rupiah($price->amount) }} {{ $price->unit }}
+                                @else
+                                    —
+                                @endif
+                            </span>
+                        @endforeach
                     </dd>
                 </div>
             </dl>
 
             @unless ($shopReady)
-                <x-admin.alert type="warning">Run the pending product shop migration before editing shop details.</x-admin.alert>
+                <x-admin.alert type="warning">Jalankan migrasi toko produk yang tertunda sebelum mengubah detail toko.</x-admin.alert>
             @else
-                <p class="mb-3 text-[0.8125rem] text-slate-500">Stock, name, and GF sell prices stay as imported. These fields are the shop content GF does not export.</p>
+                <p class="mb-3 text-[0.8125rem] text-slate-500">Stok, nama, dan harga jual GF tetap seperti hasil impor. Kolom ini adalah konten toko yang tidak diekspor GF.</p>
 
                 <form method="POST" action="{{ route('admin.products.update', $product) }}" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label for="image" class="{{ $label }}">Image</label>
+                        <label for="image" class="{{ $label }}">Gambar</label>
                         <div class="relative mb-2 aspect-square w-40 overflow-hidden border border-slate-200 bg-slate-100">
                             <img
                                 src="{{ $product->detail?->image_url ?? asset('images/product-placeholder.svg') }}"
@@ -92,13 +98,13 @@
                         @if ($product->detail?->image_path)
                             <label class="mt-2 flex items-center gap-1.5 text-[0.8125rem]">
                                 <input type="checkbox" name="remove_image" value="1" class="size-auto" @checked(old('remove_image'))>
-                                <span>Remove current image</span>
+                                <span>Hapus gambar saat ini</span>
                             </label>
                         @endif
                     </div>
 
                     <div class="mb-3">
-                        <label for="description" class="{{ $label }}">Description</label>
+                        <label for="description" class="{{ $label }}">Deskripsi</label>
                         <textarea id="description" name="description" rows="5" class="{{ $control }}">{{ old('description', $product->detail?->description) }}</textarea>
                         @error('description')
                             <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
@@ -107,21 +113,21 @@
 
                     <div class="grid gap-x-3 sm:grid-cols-3">
                         <div class="mb-3">
-                            <label for="category" class="{{ $label }}">Category <span class="font-normal text-slate-500">(Kategori)</span></label>
+                            <label for="category" class="{{ $label }}">Kategori</label>
                             <input id="category" class="{{ $control }}" type="text" name="category" value="{{ old('category', $product->detail?->category) }}" maxlength="100">
                             @error('category')
                                 <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="mb-3">
-                            <label for="kind" class="{{ $label }}">Type <span class="font-normal text-slate-500">(Jenis)</span></label>
+                            <label for="kind" class="{{ $label }}">Jenis</label>
                             <input id="kind" class="{{ $control }}" type="text" name="kind" value="{{ old('kind', $product->detail?->kind) }}" maxlength="100">
                             @error('kind')
                                 <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="mb-3">
-                            <label for="weight" class="{{ $label }}">Weight <span class="font-normal text-slate-500">(Berat)</span></label>
+                            <label for="weight" class="{{ $label }}">Berat</label>
                             <input id="weight" class="{{ $control }}" type="text" name="weight" value="{{ old('weight', $product->detail?->weight) }}" maxlength="50" placeholder="5 kg">
                             @error('weight')
                                 <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
@@ -129,72 +135,19 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-x-3 sm:grid-cols-2">
-                        <div class="mb-3">
-                            <label for="member_price" class="{{ $label }}">Member price <span class="font-normal text-slate-500">(rupiah, no separators)</span></label>
-                            <input id="member_price" class="{{ $control }}" type="number" name="member_price" min="0" step="1" value="{{ old('member_price', $product->detail?->member_price) }}">
-                            @error('member_price')
-                                <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="mb-3">
-                            <label for="reward_points" class="{{ $label }}">Points per unit</label>
-                            <input id="reward_points" class="{{ $control }}" type="number" name="reward_points" min="0" step="1" value="{{ old('reward_points', $product->detail?->reward_points ?? 0) }}">
-                            @error('reward_points')
-                                <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div class="mb-3 sm:max-w-xs">
+                        <label for="reward_points" class="{{ $label }}">Poin per unit</label>
+                        <input id="reward_points" class="{{ $control }}" type="number" name="reward_points" min="0" step="1" value="{{ old('reward_points', $product->detail?->reward_points ?? 0) }}">
+                        @error('reward_points')
+                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
                     </div>
-
-                    <fieldset class="mt-1 border-0 p-0">
-                        <legend class="mb-1 text-[0.8125rem] font-semibold">Quantity prices</legend>
-                        <p class="mb-3 text-[0.8125rem] text-slate-500">Volume breaks for the same unit, such as 1–4 and 5–9. Leave the maximum blank for that quantity and above. Leave a row empty to skip it. These are separate from the GF unit levels above.</p>
-                        <div class="mb-1 grid grid-cols-[1fr_1fr_1.4fr] gap-2 text-xs text-slate-500">
-                            <span>Min</span>
-                            <span>Max</span>
-                            <span>Price (rupiah)</span>
-                        </div>
-                        @php
-                            $savedTiers = $product->quantityPrices->map(fn ($price) => [
-                                'min_quantity' => $price->min_quantity,
-                                'max_quantity' => $price->max_quantity,
-                                'amount' => $price->amount,
-                            ])->all();
-                            $tierRows = array_pad(array_slice(old('quantity_prices', $savedTiers), 0, 5), 5, [
-                                'min_quantity' => '',
-                                'max_quantity' => '',
-                                'amount' => '',
-                            ]);
-                        @endphp
-                        @foreach ($tierRows as $index => $tier)
-                            <div class="mb-2 grid grid-cols-[1fr_1fr_1.4fr] gap-2">
-                                <div>
-                                    <input class="{{ $control }}" type="number" name="quantity_prices[{{ $index }}][min_quantity]" min="1" step="1" value="{{ $tier['min_quantity'] ?? '' }}" aria-label="Minimum quantity {{ $index + 1 }}">
-                                    @error('quantity_prices.'.$index.'.min_quantity')
-                                        <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                                <div>
-                                    <input class="{{ $control }}" type="number" name="quantity_prices[{{ $index }}][max_quantity]" min="1" step="1" value="{{ $tier['max_quantity'] ?? '' }}" aria-label="Maximum quantity {{ $index + 1 }}">
-                                    @error('quantity_prices.'.$index.'.max_quantity')
-                                        <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                                <div>
-                                    <input class="{{ $control }}" type="number" name="quantity_prices[{{ $index }}][amount]" min="0" step="1" value="{{ $tier['amount'] ?? '' }}" aria-label="Price {{ $index + 1 }}">
-                                    @error('quantity_prices.'.$index.'.amount')
-                                        <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                            </div>
-                        @endforeach
-                    </fieldset>
 
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <x-admin.button type="submit" icon="lucide:check">
-                            Save changes
+                            Simpan
                         </x-admin.button>
-                        <a href="{{ route('admin.products.index') }}" class="text-sm text-slate-500 hover:text-slate-900">Cancel</a>
+                        <a href="{{ route('admin.products.index') }}" class="text-sm text-slate-500 hover:text-slate-900">Batal</a>
                     </div>
                 </form>
             @endunless
