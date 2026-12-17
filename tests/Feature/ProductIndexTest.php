@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\GfCategoryImage;
 use App\Models\GfProduct;
+use App\Models\GfProductPromoPrice;
 use App\Models\GfProductSalePrice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -60,9 +61,13 @@ class ProductIndexTest extends TestCase
             ->assertJsonPath('data.products.0.name', 'BERAS PULEN 5 KG')
             ->assertJsonPath('data.products.0.category', 'BERAS & TEPUNG')
             ->assertJsonPath('data.products.0.unit_price', 74400)
+            ->assertJsonPath('data.products.0.unit_promo_price', null)
             ->assertJsonPath('data.products.0.bulk_price', 892200)
+            ->assertJsonPath('data.products.0.bulk_promo_price', null)
             ->assertJsonPath('data.products.0.bulk_unit', 'DUS')
+            ->assertJsonPath('data.products.0.reward_points', 3)
             ->assertJsonPath('data.products.1.id', $older->id)
+            ->assertJsonPath('data.products.1.reward_points', 0)
             ->assertJsonPath('data.total', 2)
             ->assertJsonPath('data.per_page', 20)
             ->assertJsonMissingPath('data.products.0.member_price');
@@ -98,6 +103,38 @@ class ProductIndexTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.products.0.name', 'BERAS PULEN 5 KG')
             ->assertJsonPath('data.products.1.name', 'AIR MINERAL 600 ML');
+    }
+
+    public function test_active_unit_promo_is_returned_and_used_for_price_sorting(): void
+    {
+        $this->travelTo('2026-12-17 04:00:00');
+        $discounted = $this->product('BERAS PULEN 5 KG', '2026-12-01 00:00:00', 74400, 100);
+        $plain = $this->product('AIR MINERAL 600 ML', '2026-12-02 00:00:00', 2900, 999999);
+        GfProductPromoPrice::factory()->create([
+            'gf_product_id' => $discounted->id,
+            'level' => 1,
+            'amount' => 1000,
+            'starts_on' => '2026-12-01',
+            'ends_on' => '2026-12-31',
+        ]);
+        GfProductPromoPrice::factory()->create([
+            'gf_product_id' => $discounted->id,
+            'level' => 2,
+            'amount' => 50,
+            'starts_on' => '2026-12-20',
+            'ends_on' => '2026-12-31',
+        ]);
+
+        $this->signedApi('GET', route('api.products.list'), ['sort' => 'price_asc'])
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $discounted->id)
+            ->assertJsonPath('data.products.0.unit_price', 74400)
+            ->assertJsonPath('data.products.0.unit_promo_price', 1000)
+            ->assertJsonPath('data.products.0.bulk_price', 100)
+            ->assertJsonPath('data.products.0.bulk_promo_price', null)
+            ->assertJsonPath('data.products.0.reward_points', 0)
+            ->assertJsonPath('data.products.1.id', $plain->id)
+            ->assertJsonPath('data.products.1.unit_promo_price', null);
     }
 
     public function test_filters_products_by_category(): void

@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Admin;
 use App\Models\GfProduct;
 use App\Models\GfProductDetail;
+use App\Models\GfProductPromoPrice;
 use App\Models\GfProductQuantityPrice;
 use App\Models\GfProductSalePrice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 use Tests\TestCase;
@@ -60,6 +62,9 @@ class AdminProductShopTest extends TestCase
             ->assertDontSee('Jenis')
             ->assertSee('Harga satuan')
             ->assertSee('Harga grosir')
+            ->assertSee('3 poin', false)
+            ->assertSee('tiap Rp 20.000 harga satuan')
+            ->assertDontSee('name="reward_points"', false)
             ->assertDontSee('Harga member')
             ->assertDontSee('Harga kuantitas');
 
@@ -90,7 +95,7 @@ class AdminProductShopTest extends TestCase
         $this->assertNull($detail->kind);
         $this->assertSame('5 kg', $detail->weight);
         $this->assertNull($detail->member_price);
-        $this->assertSame(3, $detail->reward_points);
+        $this->assertSame(0, $detail->reward_points);
         $this->assertSame('public', $detail->image_disk);
         $this->assertNotNull($detail->image_path);
 
@@ -114,6 +119,98 @@ class AdminProductShopTest extends TestCase
 
         $this->assertSame(0, $product->quantityPrices()->count());
         Storage::disk('public')->assertExists($files[0]);
+    }
+
+    public function test_promo_prices_apply_separately_and_can_be_cleared(): void
+    {
+        $this->travelTo('2026-12-17 04:00:00');
+        $admin = Admin::factory()->create();
+        $product = GfProduct::factory()->create([
+            'code' => 'SMB0001',
+            'name' => 'BERAS PULEN 5 KG',
+        ]);
+        GfProductSalePrice::factory()->create([
+            'gf_product_id' => $product->id,
+            'level' => 1,
+            'amount' => 74400,
+            'unit' => 'PCS',
+        ]);
+        GfProductSalePrice::factory()->create([
+            'gf_product_id' => $product->id,
+            'level' => 2,
+            'amount' => 892200,
+            'unit' => 'DUS',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.products.update', $product), [
+                'reward_points' => 0,
+                'promos' => [
+                    1 => ['amount' => 65000, 'starts_on' => '', 'ends_on' => ''],
+                    2 => ['amount' => 800000, 'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31'],
+                ],
+            ])
+            ->assertRedirect(route('admin.products.edit', $product))
+            ->assertSessionHas('success');
+
+        $unitPromo = $product->promoPrices()->where('level', 1)->first();
+        $bulkPromo = $product->promoPrices()->where('level', 2)->first();
+        $this->assertInstanceOf(GfProductPromoPrice::class, $unitPromo);
+        $this->assertSame(65000, $unitPromo->amount);
+        $this->assertNull($unitPromo->starts_on);
+        $this->assertNull($unitPromo->ends_on);
+        $this->assertInstanceOf(GfProductPromoPrice::class, $bulkPromo);
+        $this->assertSame(800000, $bulkPromo->amount);
+        $this->assertSame('2026-12-01', $bulkPromo->starts_on?->toDateString());
+        $this->assertSame('2026-12-31', $bulkPromo->ends_on?->toDateString());
+
+        $this->travelTo('2026-11-15 04:00:00');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('line-through', false)
+            ->assertSee('Rp '.Number::format(65000, locale: 'id'), false)
+            ->assertDontSee('Rp '.Number::format(800000, locale: 'id'), false);
+
+        $this->travelTo('2026-12-17 04:00:00');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('Rp '.Number::format(800000, locale: 'id'), false)
+            ->assertSee('Rp '.Number::format(74400, locale: 'id'), false);
+
+        $this->actingAs($admin, 'admin')
+            ->from(route('admin.products.edit', $product))
+            ->put(route('admin.products.update', $product), [
+                'reward_points' => 0,
+                'promos' => [
+                    1 => ['amount' => 65000, 'starts_on' => '2026-12-01', 'ends_on' => ''],
+                    2 => ['amount' => 800000, 'starts_on' => '2026-12-31', 'ends_on' => '2026-12-01'],
+                ],
+            ])
+            ->assertRedirect(route('admin.products.edit', $product))
+            ->assertSessionHasErrors([
+                'promos.1.ends_on' => 'Isi tanggal mulai dan selesai, atau kosongkan keduanya agar promo berlaku sampai dikembalikan.',
+                'promos.2.ends_on' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+            ]);
+
+        $this->assertSame(2, $product->promoPrices()->count());
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.products.update', $product), [
+                'reward_points' => 0,
+                'promos' => [
+                    1 => ['amount' => '', 'starts_on' => '', 'ends_on' => ''],
+                    2 => ['amount' => 800000, 'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31'],
+                ],
+            ])
+            ->assertRedirect(route('admin.products.edit', $product))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, $product->promoPrices()->where('level', 1)->count());
+        $this->assertSame(800000, $product->promoPrices()->where('level', 2)->first()?->amount);
     }
 
     public function test_replacing_or_removing_the_image_deletes_the_previous_file(): void

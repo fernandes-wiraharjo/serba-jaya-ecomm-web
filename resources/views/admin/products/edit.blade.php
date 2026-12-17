@@ -60,9 +60,13 @@
                     <dd class="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 font-medium">
                         @foreach ($shopPriceLabels as $level => $label)
                             @php($price = $product->salePrices->firstWhere('level', $level))
+                            @php($promo = $promosReady ? $product->promoPrices->firstWhere('level', $level) : null)
                             <span>
                                 {{ $label }}:
-                                @if ($price)
+                                @if ($price && $promo?->isActive())
+                                    <span class="text-slate-400 line-through">{{ $rupiah($price->amount) }}</span>
+                                    {{ $rupiah($promo->amount) }} {{ $price->unit }}
+                                @elseif ($price)
                                     {{ $rupiah($price->amount) }} {{ $price->unit }}
                                 @else
                                     —
@@ -70,6 +74,10 @@
                             </span>
                         @endforeach
                     </dd>
+                </div>
+                <div class="col-span-full">
+                    <dt class="text-xs text-slate-500">Poin</dt>
+                    <dd class="mt-0.5 font-semibold">{{ $rewardPoints }} poin <span class="font-normal text-slate-500">tiap Rp {{ \Illuminate\Support\Number::format(\App\Support\RewardPoints::RUPIAH_PER_POINT, locale: 'id') }} harga satuan</span></dd>
                 </div>
             </dl>
 
@@ -119,13 +127,40 @@
                         @enderror
                     </div>
 
-                    <div class="mb-3 sm:max-w-xs">
-                        <label for="reward_points" class="{{ $label }}">Poin per unit</label>
-                        <input id="reward_points" class="{{ $control }}" type="number" name="reward_points" min="0" step="1" value="{{ old('reward_points', $product->detail?->reward_points ?? 0) }}">
-                        @error('reward_points')
-                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @unless ($promosReady)
+                        <x-admin.alert type="warning">Jalankan migrasi harga promo sebelum mengatur promo.</x-admin.alert>
+                    @else
+                        <div class="mb-4 grid gap-3 sm:grid-cols-2">
+                            @foreach ($shopPriceLabels as $level => $priceLabel)
+                                @php($promo = $product->promoPrices->firstWhere('level', $level))
+                                <fieldset class="border border-slate-200 p-3">
+                                    <legend class="px-1 text-[0.8125rem] font-medium">Promo {{ strtolower($priceLabel) }}</legend>
+                                    <p class="mb-2 text-xs text-slate-500">Kosongkan harga untuk mengembalikan harga normal. Kosongkan kedua tanggal agar promo berlaku sampai dikembalikan.</p>
+                                    <div class="mb-2">
+                                        <label for="promo-amount-{{ $level }}" class="{{ $label }}">Harga promo</label>
+                                        <input id="promo-amount-{{ $level }}" class="{{ $control }}" type="number" name="promos[{{ $level }}][amount]" min="0" step="1" value="{{ old('promos.'.$level.'.amount', $promo?->amount) }}">
+                                        @error('promos.'.$level.'.amount')
+                                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="promo-starts-{{ $level }}" class="{{ $label }}">Mulai</label>
+                                        <input id="promo-starts-{{ $level }}" class="{{ $control }}" type="date" name="promos[{{ $level }}][starts_on]" value="{{ old('promos.'.$level.'.starts_on', $promo?->starts_on?->toDateString()) }}">
+                                        @error('promos.'.$level.'.starts_on')
+                                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    <div>
+                                        <label for="promo-ends-{{ $level }}" class="{{ $label }}">Selesai</label>
+                                        <input id="promo-ends-{{ $level }}" class="{{ $control }}" type="date" name="promos[{{ $level }}][ends_on]" value="{{ old('promos.'.$level.'.ends_on', $promo?->ends_on?->toDateString()) }}">
+                                        @error('promos.'.$level.'.ends_on')
+                                            <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                </fieldset>
+                            @endforeach
+                        </div>
+                    @endunless
 
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <x-admin.button type="submit" icon="lucide:check">

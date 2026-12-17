@@ -9,7 +9,7 @@
 
 @section('content')
     <div class="mb-3">
-        <p class="text-sm text-slate-500">Stok dan harga jual berasal dari GF. Harga satuan memakai tingkat 1, harga grosir memakai tingkat 2.</p>
+        <p class="text-sm text-slate-500">Stok dan harga jual berasal dari GF. Harga satuan memakai tingkat 1, harga grosir memakai tingkat 2. Harga promo menimpa harga GF selama berlaku, dan harga normal dicoret.</p>
     </div>
 
     @if ($catalogReady)
@@ -77,10 +77,14 @@
                             <ul>
                                 @foreach ($shopPriceLabels as $level => $label)
                                     @php($price = $product->salePrices->firstWhere('level', $level))
+                                    @php($promo = $promosReady ? $product->promoPrices->firstWhere('level', $level) : null)
                                     <li class="flex items-baseline justify-between gap-3 border-t border-slate-200 py-1 text-xs">
                                         <span>{{ $label }}</span>
                                         <span class="text-right whitespace-nowrap">
-                                            @if ($price)
+                                            @if ($price && $promo?->isActive())
+                                                <span class="text-slate-400 line-through">{{ $rupiah($price->amount) }}</span>
+                                                {{ $rupiah($promo->amount) }} <span class="font-medium text-slate-500">{{ $price->unit }}</span>
+                                            @elseif ($price)
                                                 {{ $rupiah($price->amount) }} <span class="font-medium text-slate-500">{{ $price->unit }}</span>
                                             @else
                                                 —

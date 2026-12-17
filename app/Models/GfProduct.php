@@ -89,4 +89,14 @@ class GfProduct extends Model
     {
         return $this->hasMany(GfProductQuantityPrice::class)->orderBy('min_quantity');
     }
+
+    /**
+     * Shop promo prices for GF sale levels. Level 1 is the unit price and level 2 is bulk.
+     *
+     * @return HasMany<GfProductPromoPrice, $this>
+     */
+    public function promoPrices(): HasMany
+    {
+        return $this->hasMany(GfProductPromoPrice::class)->orderBy('level');
+    }
 }

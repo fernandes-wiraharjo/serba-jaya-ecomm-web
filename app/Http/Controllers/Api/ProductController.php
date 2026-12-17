@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\IndexProductsRequest;
 use App\Models\GfCategoryImage;
 use App\Models\GfProduct;
+use App\Models\GfProductPromoPrice;
 use App\Models\GfProductSalePrice;
+use App\Support\RewardPoints;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Schema;
@@ -80,7 +82,9 @@ class ProductController extends ApiController
      *
      * Public. A user token is not required. Only products marked Aktif are returned.
      * `sort` accepts `newest` (default), `name_asc`, `name_desc`, `price_asc` (low to high), and `price_desc` (high to low).
-     * Price sorting uses the unit price, which is GF sale-price level 1.
+     * Price sorting uses the unit price the shop charges: the active promo when one is in effect, otherwise GF sale-price level 1.
+     * `unit_promo_price` and `bulk_promo_price` are null unless that level has a promo in effect. Strike `unit_price` or `bulk_price` when its promo price is present.
+     * `reward_points` is 1 point for every full Rp 20.000 of the unit price charged. An active unit promo is used when one is in effect; otherwise the GF level-1 price is used. A remainder below Rp 20.000 earns no point.
      * `category` matches the GF group name exactly. `keyword` matches the product name or the GF group name.
      *
      * Example product SMB0001 from the live catalog.
@@ -101,9 +105,11 @@ class ProductController extends ApiController
      *         "stock": 415,
      *         "unit": "PCS",
      *         "unit_price": 74400,
+     *         "unit_promo_price": null,
      *         "bulk_price": 892200,
+     *         "bulk_promo_price": null,
      *         "bulk_unit": "DUS",
-     *         "reward_points": 0
+     *         "reward_points": 3
      *       }
      *     ],
      *     "current_page": 1,
@@ -130,6 +136,12 @@ class ProductController extends ApiController
                 },
             ]);
 
+        if (Schema::hasTable('gf_product_promo_prices')) {
+            $products->with(['promoPrices' => function ($query): void {
+                $query->whereIn('level', [1, 2]);
+            }]);
+        }
+
         if (is_string($category) && $category !== '') {
             $products->where('group_name', $category);
         }
@@ -146,8 +158,8 @@ class ProductController extends ApiController
         match ($sort) {
             'name_asc' => $products->orderBy('name')->orderBy('id'),
             'name_desc' => $products->orderByDesc('name')->orderByDesc('id'),
-            'price_asc' => $products->orderBy($this->unitPriceQuery())->orderBy('id'),
-            'price_desc' => $products->orderByDesc($this->unitPriceQuery())->orderByDesc('id'),
+            'price_asc' => $this->orderByEffectiveUnitPrice($products, 'asc'),
+            'price_desc' => $this->orderByEffectiveUnitPrice($products, 'desc'),
             default => $products->latest()->orderByDesc('id'),
         };
 
@@ -193,17 +205,25 @@ class ProductController extends ApiController
                      */
                     'unit_price' => $this->priceAmount($product, 1),
                     /**
+                     * @example null
+                     */
+                    'unit_promo_price' => $this->promoAmount($product, 1),
+                    /**
                      * @example 892200
                      */
                     'bulk_price' => $this->priceAmount($product, 2),
+                    /**
+                     * @example null
+                     */
+                    'bulk_promo_price' => $this->promoAmount($product, 2),
                     /**
                      * @example DUS
                      */
                     'bulk_unit' => $product->salePrices->firstWhere('level', 2)?->unit,
                     /**
-                     * @example 0
+                     * @example 3
                      */
-                    'reward_points' => $product->detail?->reward_points ?? 0,
+                    'reward_points' => RewardPoints::fromUnitPrice($this->promoAmount($product, 1) ?? $this->priceAmount($product, 1)),
                 ])->all(),
                 /**
                  * @example 1
@@ -227,17 +247,32 @@ class ProductController extends ApiController
     }
 
     /**
-     * Unit price used for low-to-high and high-to-low sorting.
+     * Sort by the unit price the shop charges. An active level-1 promo replaces the GF price.
      *
-     * @return Builder<GfProductSalePrice>
+     * @param  Builder<GfProduct>  $products
      */
-    private function unitPriceQuery(): Builder
+    private function orderByEffectiveUnitPrice(Builder $products, string $direction): Builder
     {
-        return GfProductSalePrice::query()
-            ->select('amount')
-            ->whereColumn('gf_product_id', 'gf_products.id')
-            ->where('level', 1)
-            ->limit(1);
+        $direction = $direction === 'desc' ? 'desc' : 'asc';
+
+        if (! Schema::hasTable('gf_product_promo_prices')) {
+            $query = GfProductSalePrice::query()
+                ->select('amount')
+                ->whereColumn('gf_product_id', 'gf_products.id')
+                ->where('level', 1)
+                ->limit(1);
+
+            return $direction === 'desc'
+                ? $products->orderByDesc($query)->orderByDesc('id')
+                : $products->orderBy($query)->orderBy('id');
+        }
+
+        $today = GfProductPromoPrice::shopToday();
+
+        return $products->orderByRaw(
+            'coalesce((select amount from gf_product_promo_prices where gf_product_id = gf_products.id and level = 1 and (starts_on is null or starts_on <= ?) and (ends_on is null or ends_on >= ?) limit 1), (select amount from gf_product_sale_prices where gf_product_id = gf_products.id and level = 1 limit 1)) '.$direction,
+            [$today, $today],
+        )->orderBy('id', $direction);
     }
 
     private function priceAmount(GfProduct $product, int $level): ?int
@@ -245,5 +280,20 @@ class ProductController extends ApiController
         $amount = $product->salePrices->firstWhere('level', $level)?->amount;
 
         return $amount === null ? null : (int) $amount;
+    }
+
+    private function promoAmount(GfProduct $product, int $level): ?int
+    {
+        if (! $product->relationLoaded('promoPrices')) {
+            return null;
+        }
+
+        $promo = $product->promoPrices->firstWhere('level', $level);
+
+        if (! $promo instanceof GfProductPromoPrice || ! $promo->isActive()) {
+            return null;
+        }
+
+        return (int) $promo->amount;
     }
 }

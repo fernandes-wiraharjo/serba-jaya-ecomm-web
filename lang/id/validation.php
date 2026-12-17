@@ -46,7 +46,12 @@ return [
         'name' => 'nama',
         'password' => 'kata sandi',
         'password_confirmation' => 'ulangi kata sandi',
-        'reward_points' => 'poin',
+        'promos.1.amount' => 'harga promo satuan',
+        'promos.1.starts_on' => 'tanggal mulai promo satuan',
+        'promos.1.ends_on' => 'tanggal selesai promo satuan',
+        'promos.2.amount' => 'harga promo grosir',
+        'promos.2.starts_on' => 'tanggal mulai promo grosir',
+        'promos.2.ends_on' => 'tanggal selesai promo grosir',
         'weight' => 'berat',
     ],
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateGfProductRequest;
 use App\Models\GfProduct;
 use App\Support\ProductImage;
+use App\Support\RewardPoints;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +25,7 @@ class ProductController extends Controller
 
         $catalogReady = Schema::hasTable('gf_products');
         $shopReady = $this->shopReady();
+        $promosReady = $this->promosReady();
         $search = $request->string('q')->trim()->substr(0, 100)->toString();
 
         $products = null;
@@ -37,6 +39,12 @@ class ProductController extends Controller
 
             if ($shopReady) {
                 $query->with('detail');
+            }
+
+            if ($promosReady) {
+                $query->with(['promoPrices' => function ($query): void {
+                    $query->whereIn('level', [1, 2]);
+                }]);
             }
 
             if ($search !== '') {
@@ -57,6 +65,7 @@ class ProductController extends Controller
             'products' => $products,
             'search' => $search,
             'shopPriceLabels' => $this->shopPriceLabels(),
+            'promosReady' => $promosReady,
             'rupiah' => fn (int $amount): string => 'Rp '.Number::format($amount, locale: 'id'),
         ]);
     }
@@ -69,6 +78,7 @@ class ProductController extends Controller
         $this->authorize('update', $product);
 
         $shopReady = $this->shopReady();
+        $promosReady = $this->promosReady();
         $product->load(['salePrices' => function ($query): void {
             $query->whereIn('level', [1, 2]);
         }]);
@@ -77,10 +87,18 @@ class ProductController extends Controller
             $product->load('detail');
         }
 
+        if ($promosReady) {
+            $product->load(['promoPrices' => function ($query): void {
+                $query->whereIn('level', [1, 2]);
+            }]);
+        }
+
         return view('admin.products.edit', [
             'product' => $product,
             'shopReady' => $shopReady,
+            'promosReady' => $promosReady,
             'shopPriceLabels' => $this->shopPriceLabels(),
+            'rewardPoints' => RewardPoints::fromUnitPrice($this->chargedUnitAmount($product)),
             'rupiah' => fn (int $amount): string => 'Rp '.Number::format($amount, locale: 'id'),
         ]);
     }
@@ -103,7 +121,6 @@ class ProductController extends Controller
         $detail->fill($request->safe()->only([
             'description',
             'weight',
-            'reward_points',
         ]))->save();
 
         if ($request->file('image') instanceof UploadedFile) {
@@ -119,6 +136,8 @@ class ProductController extends Controller
                 'image_path' => null,
             ]);
         }
+
+        $this->savePromos($request, $product);
 
         return redirect()
             ->route('admin.products.edit', $product)
@@ -145,5 +164,58 @@ class ProductController extends Controller
     {
         return Schema::hasTable('gf_product_details')
             && Schema::hasTable('gf_product_quantity_prices');
+    }
+
+    private function promosReady(): bool
+    {
+        return Schema::hasTable('gf_product_promo_prices');
+    }
+
+    /**
+     * The unit price the shop charges: the active level-1 promo, otherwise the GF level-1 price.
+     */
+    private function chargedUnitAmount(GfProduct $product): ?int
+    {
+        if ($this->promosReady()) {
+            $promo = $product->promoPrices->firstWhere('level', 1);
+
+            if ($promo?->isActive()) {
+                return (int) $promo->amount;
+            }
+        }
+
+        $amount = $product->salePrices->firstWhere('level', 1)?->amount;
+
+        return $amount === null ? null : (int) $amount;
+    }
+
+    /**
+     * An empty promo amount restores that level to the GF price. Dates are optional together.
+     */
+    private function savePromos(UpdateGfProductRequest $request, GfProduct $product): void
+    {
+        if (! $this->promosReady() || ! is_array($request->validated('promos'))) {
+            return;
+        }
+
+        foreach ([1, 2] as $level) {
+            $promo = $request->validated("promos.$level");
+            $amount = is_array($promo) ? ($promo['amount'] ?? null) : null;
+
+            if ($amount === null || $amount === '') {
+                $product->promoPrices()->where('level', $level)->delete();
+
+                continue;
+            }
+
+            $product->promoPrices()->updateOrCreate(
+                ['level' => $level],
+                [
+                    'amount' => $amount,
+                    'starts_on' => $promo['starts_on'] ?? null,
+                    'ends_on' => $promo['ends_on'] ?? null,
+                ],
+            );
+        }
     }
 }
