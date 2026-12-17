@@ -16,7 +16,7 @@ class AdminLoginTest extends TestCase
 
         $this->get(route('admin.login'))
             ->assertOk()
-            ->assertSee('Admin login');
+            ->assertSee('Masuk admin');
     }
 
     public function test_guest_is_redirected_from_dashboard_to_login(): void
@@ -68,7 +68,7 @@ class AdminLoginTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Welcome, Panel Admin');
+            ->assertSee('Selamat datang, Panel Admin');
     }
 
     public function test_authenticated_admin_can_logout(): void

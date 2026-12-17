@@ -46,6 +46,7 @@ class ApiDocumentationTest extends TestCase
         $response->assertOk();
         $response->assertSeeInOrder([
             '"tags":["ServerTime"]',
+            '"tags":["Product"]',
             '"tags":["SocialAuth"]',
             '"tags":["User"]',
             '"tags":["Profile"]',

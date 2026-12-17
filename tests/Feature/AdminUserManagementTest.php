@@ -40,11 +40,11 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('Buyer')
             ->assertSee('buyer@example.com')
             ->assertSee('Reguler')
-            ->assertSee('View details')
-            ->assertSee('Marketing')
-            ->assertSee('Upgrade this user to marketing?', false)
-            ->assertSee('This creates their referral code.', false)
-            ->assertSee('data-confirm-button="Continue"', false);
+            ->assertSee('Lihat detail')
+            ->assertSee('Jadikan marketing')
+            ->assertSee('Naikkan pengguna ini menjadi marketing?', false)
+            ->assertSee('Ini membuat kode referral mereka.', false)
+            ->assertSee('data-confirm-button="Lanjut"', false);
 
         $this->assertSame(UserRole::Reguler, $user->fresh()->role);
     }
@@ -65,10 +65,10 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('buyer@example.com')
             ->assertSee('6281234567890')
             ->assertSee('Reguler')
-            ->assertSee('Back to users')
-            ->assertSee('Commission')
-            ->assertSee('No sales yet.')
-            ->assertSee('No payouts yet.')
+            ->assertSee('Kembali ke pengguna')
+            ->assertSee('Komisi')
+            ->assertSee('Belum ada penjualan.')
+            ->assertSee('Belum ada pencairan.')
             ->assertSee('Rp '.Number::format(0, locale: 'id'), false);
     }
 
@@ -110,8 +110,8 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('Rp '.Number::format(100000, locale: 'id'), false)
             ->assertSee('Rp '.Number::format(1000, locale: 'id'), false)
             ->assertSee('Buyer')
-            ->assertSee('Dec 1, 2026')
-            ->assertSee('Dec 5, 2026');
+            ->assertSee('1 Des 2026')
+            ->assertSee('5 Des 2026');
     }
 
     public function test_admin_upgrade_sets_marketing_and_issues_one_referral_code(): void

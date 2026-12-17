@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReferralCodeController;
 use App\Http\Controllers\Api\ReferralCommissionController;
@@ -11,27 +12,38 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/server-time', [ServerTimeController::class, 'show'])->name('api.server-time');
 
-Route::get('/auth/google/url', [SocialAuthController::class, 'googleUrl'])->name('api.auth.google.url');
-Route::post('/auth/google', [SocialAuthController::class, 'google'])->name('api.auth.google');
-// Apple sign-in is disabled for now.
-// Route::post('/auth/apple', [SocialAuthController::class, 'apple'])->name('api.auth.apple');
+Route::prefix('products')->group(function (): void {
+    Route::get('categories', [ProductController::class, 'categories'])->name('api.products.categories');
+    Route::get('list', [ProductController::class, 'index'])->name('api.products.list');
+});
 
-Route::middleware('auth:sanctum')->group(function (): void {
-    Route::get('/user', function (Request $request) {
+Route::prefix('auth')->group(function (): void {
+    Route::get('google/url', [SocialAuthController::class, 'googleUrl'])->name('api.auth.google.url');
+    Route::post('google', [SocialAuthController::class, 'google'])->name('api.auth.google');
+    // Apple sign-in is disabled for now.
+    // Route::post('apple', [SocialAuthController::class, 'apple'])->name('api.auth.apple');
+});
+
+Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
+    Route::get('/', function (Request $request) {
         return ApiResponse::success($request->user());
     })->name('api.user');
 
-    Route::post('/user/profile/update', [ProfileController::class, 'update'])
-        ->name('api.user.profile.update');
+    Route::prefix('profile')->group(function (): void {
+        Route::post('update', [ProfileController::class, 'update'])
+            ->name('api.user.profile.update');
+    });
 
-    Route::get('/user/referral/show', [ReferralCodeController::class, 'show'])
-        ->middleware('marketing')
-        ->name('api.user.referral.show');
+    Route::prefix('referral')->group(function (): void {
+        Route::get('show', [ReferralCodeController::class, 'show'])
+            ->middleware('marketing')
+            ->name('api.user.referral.show');
 
-    Route::post('/user/referral/code-check', [ReferralCodeController::class, 'check'])
-        ->name('api.user.referral.code-check');
+        Route::post('code-check', [ReferralCodeController::class, 'check'])
+            ->name('api.user.referral.code-check');
 
-    Route::get('/user/referral/commission', [ReferralCommissionController::class, 'show'])
-        ->middleware('marketing')
-        ->name('api.user.referral.commission');
+        Route::get('commission', [ReferralCommissionController::class, 'show'])
+            ->middleware('marketing')
+            ->name('api.user.referral.commission');
+    });
 });

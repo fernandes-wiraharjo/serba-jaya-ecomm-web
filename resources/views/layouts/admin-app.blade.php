@@ -9,142 +9,181 @@
 
         @fonts
 
-        <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
         <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js"></script>
         <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
     </head>
     <body
-        class="admin-body"
+        class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased"
         x-data="{ sidebarOpen: false }"
-        :class="{ 'is-locked': sidebarOpen }"
+        :class="{ 'overflow-hidden': sidebarOpen }"
         @keydown.escape.window="sidebarOpen = false"
     >
-        <div class="admin-shell">
+        <div class="min-h-screen lg:grid lg:grid-cols-[13.25rem_minmax(0,1fr)]">
             <button
                 type="button"
-                class="admin-backdrop"
+                class="fixed inset-0 z-30 bg-slate-900/45 lg:hidden"
                 x-show="sidebarOpen"
+                x-cloak
                 x-transition.opacity
                 @click="sidebarOpen = false"
-                aria-label="Close menu"
-                style="display: none;"
+                aria-label="Tutup menu"
             ></button>
 
             <aside
-                class="admin-sidebar"
-                :class="{ 'is-open': sidebarOpen }"
+                class="fixed inset-y-0 left-0 z-40 flex w-[13.25rem] flex-col border-r border-[#0b1f1f] bg-[#102a2a] text-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
             >
-                <div class="admin-sidebar-brand">
-                    <div class="admin-sidebar-brand-main">
-                        <span class="admin-sidebar-brand-icon">
+                <div class="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-3">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="inline-flex size-7 shrink-0 items-center justify-center bg-teal-300/15 text-teal-300">
                             <x-icon name="lucide:store" width="1.25rem" height="1.25rem" />
                         </span>
-                        <div>
-                            <div class="admin-sidebar-brand-name">{{ config('app.name', 'Serba Jaya') }}</div>
-                            <div class="admin-sidebar-brand-meta">Admin panel</div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold tracking-[0.18em] text-teal-300 uppercase">{{ config('app.name', 'Serba Jaya') }}</div>
+                            <div class="mt-0.5 text-xs text-[#9bb5b3]">Panel admin</div>
                         </div>
                     </div>
 
                     <button
                         type="button"
-                        class="admin-sidebar-close"
+                        class="inline-flex size-10 shrink-0 items-center justify-center border border-white/20 lg:hidden"
                         @click="sidebarOpen = false"
                     >
-                        <span class="sr-only">Close menu</span>
+                        <span class="sr-only">Tutup menu</span>
                         <x-icon name="lucide:x" />
                     </button>
                 </div>
 
-                <nav class="admin-sidebar-nav">
+                <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
                     <a
                         href="{{ route('admin.dashboard') }}"
                         @click="sidebarOpen = false"
                         @class([
-                            'admin-nav-link',
-                            'is-active' => request()->routeIs('admin.dashboard'),
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.dashboard'),
                         ])
                     >
                         <x-icon name="lucide:layout-dashboard" width="1rem" height="1rem" />
-                        <span>Dashboard</span>
+                        <span>Dasbor</span>
                     </a>
 
                     <a
                         href="{{ route('admin.users.index') }}"
                         @click="sidebarOpen = false"
                         @class([
-                            'admin-nav-link',
-                            'is-active' => request()->routeIs('admin.users.*'),
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.users.*'),
                         ])
                     >
                         <x-icon name="lucide:users" width="1rem" height="1rem" />
-                        <span>Users</span>
+                        <span>Pengguna</span>
                     </a>
+
+                    <a
+                        href="{{ route('admin.products.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.products.*'),
+                        ])
+                    >
+                        <x-icon name="lucide:package" width="1rem" height="1rem" />
+                        <span>Produk</span>
+                    </a>
+
+                    <a
+                        href="{{ route('admin.categories.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.categories.*'),
+                        ])
+                    >
+                        <x-icon name="lucide:tags" width="1rem" height="1rem" />
+                        <span>Kategori</span>
+                    </a>
+
+                    <div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Integrasi GF</div>
+                        <a
+                            href="{{ route('admin.gf.import') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.gf.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:file-up" width="1rem" height="1rem" />
+                            <span>Impor dari GF</span>
+                        </a>
+                    </div>
 
                     <a
                         href="{{ route('admin.admins.index') }}"
                         @click="sidebarOpen = false"
                         @class([
-                            'admin-nav-link',
-                            'is-active' => request()->routeIs('admin.admins.*'),
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.admins.*'),
                         ])
                     >
                         <x-icon name="lucide:shield-user" width="1rem" height="1rem" />
-                        <span>Admins</span>
+                        <span>Admin</span>
                     </a>
 
                     <a
                         href="{{ route('admin.api-clients.index') }}"
                         @click="sidebarOpen = false"
                         @class([
-                            'admin-nav-link',
-                            'is-active' => request()->routeIs('admin.api-clients.*'),
+                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                            'bg-teal-300/15 text-white' => request()->routeIs('admin.api-clients.*'),
                         ])
                     >
                         <x-icon name="lucide:key-round" width="1rem" height="1rem" />
-                        <span>API clients</span>
+                        <span>Klien API</span>
                     </a>
                 </nav>
 
-                <div class="admin-sidebar-footer">
-                    <div class="admin-sidebar-user-copy" title="{{ auth('admin')->user()->email }}">
-                        <strong>{{ auth('admin')->user()->name }}</strong>
-                        <span class="admin-sidebar-user-email">{{ auth('admin')->user()->email }}</span>
+                <div class="flex items-center gap-2 border-t border-white/10 px-2 py-2.5">
+                    <div class="min-w-0 flex-1 text-[0.8rem] text-[#9bb5b3]" title="{{ auth('admin')->user()->email }}">
+                        <strong class="block truncate font-semibold text-white">{{ auth('admin')->user()->name }}</strong>
+                        <span class="block truncate">{{ auth('admin')->user()->email }}</span>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.logout') }}" class="admin-sidebar-logout">
+                    <form method="POST" action="{{ route('admin.logout') }}" class="shrink-0">
                         @csrf
                         <x-admin.button
                             type="submit"
                             variant="danger"
                             icon="lucide:log-out"
-                            title="Log out"
-                            aria-label="Log out"
+                            title="Keluar"
+                            aria-label="Keluar"
                         />
                     </form>
                 </div>
             </aside>
 
-            <div class="admin-main">
-                <header class="admin-page-header">
+            <div class="flex min-h-screen min-w-0 flex-col">
+                <header class="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 lg:px-4">
                     <button
                         type="button"
-                        class="admin-menu-toggle"
+                        class="inline-flex size-10 shrink-0 items-center justify-center border border-slate-300 bg-white lg:hidden"
                         @click="sidebarOpen = true"
                     >
-                        <span class="sr-only">Open menu</span>
+                        <span class="sr-only">Buka menu</span>
                         <x-icon name="lucide:menu" />
                     </button>
 
                     @hasSection('heading-icon')
-                        <span class="admin-page-header-icon">
+                        <span class="hidden text-teal-700 sm:inline-flex">
                             @yield('heading-icon')
                         </span>
                     @endif
 
-                    <h1>@yield('heading', 'Dashboard')</h1>
+                    <h1 class="min-w-0 truncate text-base font-semibold">@yield('heading', 'Dasbor')</h1>
                 </header>
 
-                <main class="admin-content">
+                <main class="p-3 lg:p-4">
                     <x-admin.flash />
 
                     @yield('content')

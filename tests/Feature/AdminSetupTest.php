@@ -14,7 +14,7 @@ class AdminSetupTest extends TestCase
     {
         $this->get(route('admin.setup'))
             ->assertOk()
-            ->assertSee('Create the first admin');
+            ->assertSee('Buat admin pertama');
     }
 
     public function test_dashboard_redirects_to_setup_when_no_admin_exists(): void

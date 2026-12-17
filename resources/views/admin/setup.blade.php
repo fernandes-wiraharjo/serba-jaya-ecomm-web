@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'First-time setup')
+@section('title', 'Pengaturan awal')
 
 @section('body')
     <div class="shell flex min-h-screen items-center justify-center px-4 py-10">
@@ -9,16 +9,16 @@
                 {{ config('app.name', 'Serba Jaya') }}
             </div>
 
-            <h1 class="mb-2 text-3xl font-semibold tracking-tight text-slate-900">Create the first admin</h1>
+            <h1 class="mb-2 text-3xl font-semibold tracking-tight text-slate-900">Buat admin pertama</h1>
             <p class="lead mb-8 text-sm leading-6 text-slate-500">
-                No admin account exists yet. Set up the owner account to unlock the admin panel.
+                Belum ada akun admin. Buat akun pemilik untuk membuka panel admin.
             </p>
 
             <form method="POST" action="{{ route('admin.setup.store') }}" class="space-y-4">
                 @csrf
 
                 <div class="field">
-                    <label for="name" class="mb-1.5 block text-sm font-medium text-slate-700">Name</label>
+                    <label for="name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama</label>
                     <input
                         id="name"
                         type="text"
@@ -51,7 +51,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Kata sandi</label>
                     <input
                         id="password"
                         type="password"
@@ -66,7 +66,7 @@
                 </div>
 
                 <div class="field">
-                    <label for="password_confirmation" class="mb-1.5 block text-sm font-medium text-slate-700">Confirm password</label>
+                    <label for="password_confirmation" class="mb-1.5 block text-sm font-medium text-slate-700">Ulangi kata sandi</label>
                     <input
                         id="password_confirmation"
                         type="password"
@@ -81,7 +81,7 @@
                     type="submit"
                     class="mt-2 w-full bg-teal-700 px-4 py-2.5 font-semibold text-white transition hover:bg-teal-800"
                 >
-                    Create admin account
+                    Buat akun admin
                 </button>
             </form>
         </div>

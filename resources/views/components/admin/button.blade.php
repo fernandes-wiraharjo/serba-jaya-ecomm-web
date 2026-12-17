@@ -9,10 +9,19 @@
 ])
 
 @php
+    $variants = [
+        'primary' => 'border-transparent bg-teal-700 text-white hover:bg-teal-600',
+        'secondary' => 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
+        'warning' => 'border-amber-500 bg-amber-500 text-amber-950 hover:bg-amber-400',
+        'warning-outline' => 'border-amber-500 bg-white text-amber-800 hover:bg-amber-50',
+        'danger' => 'border-transparent bg-red-600 text-white hover:bg-red-700',
+    ];
+
     $classes = [
-        'admin-btn',
-        'admin-btn-'.$variant,
-        $block ? 'admin-btn-block' : null,
+        'inline-flex items-center justify-center gap-1.5 border text-[0.8125rem] leading-tight font-semibold',
+        $slot->isEmpty() ? 'size-9 shrink-0 p-0' : 'px-2.5 py-1.5',
+        $variants[$variant] ?? $variants['primary'],
+        $block ? 'w-full' : null,
     ];
 @endphp
 

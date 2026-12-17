@@ -25,7 +25,7 @@ class AdminManagementTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.admins.index'))
             ->assertOk()
-            ->assertSee('Admins')
+            ->assertSee('Kelola akun admin yang dapat mengakses panel ini.')
             ->assertSee($admin->email);
     }
 
