@@ -47,13 +47,11 @@ class ApiDocumentationTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeInOrder([
-            '"tags":["ServerTime"]',
+            '"tags":["Miscellaneous"]',
             '"tags":["Product"]',
-            '"tags":["SocialAuth"]',
+            '"tags":["Users"]',
             '"tags":["User"]',
-            '"tags":["Profile"]',
-            '"tags":["ReferralCode"]',
-            '"tags":["ReferralCommission"]',
+            '"tags":["Referral"]',
         ], false);
     }
 }

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 
+#[Group('Miscellaneous')]
 class ServerTimeController extends ApiController
 {
     /**
