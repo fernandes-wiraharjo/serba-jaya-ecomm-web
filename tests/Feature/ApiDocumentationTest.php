@@ -36,6 +36,8 @@ class ApiDocumentationTest extends TestCase
         $response->assertSee('does not want to send a Google identity token', false);
         $response->assertSee('Update profile', false);
         $response->assertSee('The profile photo is not part of the signature.', false);
+        $response->assertSee('Exclude `profile_photo` from the signed payload.', false);
+        $response->assertSee('profile_photo` is not part of the signature.', false);
         $response->assertSee('returns `data.valid`', false);
     }
 

@@ -33,7 +33,7 @@ class ProfileController extends ApiController
      * Update the signed-in user's profile.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * profile_photo is not part of the signature. Optional referral_code is another member's code.
+     * **`profile_photo` is not part of the signature.** Exclude the file from the signed payload. Sign only the text fields. Optional referral_code is another member's code.
      * The response referral_code is this account's share code when an admin has issued one.
      */
     public function update(UpdateProfileRequest $request, ProfilePhoto $profilePhoto): JsonResponse
