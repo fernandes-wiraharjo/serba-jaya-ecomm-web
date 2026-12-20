@@ -7,8 +7,6 @@ use App\Http\Controllers\Api\ReferralCodeController;
 use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
 use App\Http\Controllers\Api\SocialAuthController;
-use App\Http\Responses\ApiResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/server-time', [ServerTimeController::class, 'show'])->name('api.server-time');
@@ -29,11 +27,10 @@ Route::prefix('auth')->group(function (): void {
 });
 
 Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
-    Route::get('/', function (Request $request) {
-        return ApiResponse::success($request->user());
-    })->name('api.user');
-
     Route::prefix('profile')->group(function (): void {
+        Route::get('/', [ProfileController::class, 'show'])
+            ->name('api.user.profile');
+
         Route::post('update', [ProfileController::class, 'update'])
             ->name('api.user.profile.update');
     });

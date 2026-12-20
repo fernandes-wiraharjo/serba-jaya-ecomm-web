@@ -25,7 +25,7 @@ class ApiResponseTest extends TestCase
 
     public function test_unauthenticated_api_user_returns_401_in_the_standard_envelope(): void
     {
-        $this->signedApi('GET', route('api.user'))
+        $this->signedApi('GET', route('api.user.profile'))
             ->assertUnauthorized()
             ->assertExactJson([
                 'success' => false,
@@ -37,14 +37,15 @@ class ApiResponseTest extends TestCase
 
     public function test_authenticated_api_user_is_returned_in_the_standard_envelope(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->membership()->create([
             'name' => 'Buyer',
             'email' => 'buyer@example.com',
+            'birth_date' => '1994-08-17',
         ]);
 
         Sanctum::actingAs($user);
 
-        $response = $this->signedApi('GET', route('api.user'));
+        $response = $this->signedApi('GET', route('api.user.profile'));
 
         $response->assertOk();
         $response->assertJsonPath('success', true);
@@ -52,6 +53,8 @@ class ApiResponseTest extends TestCase
         $response->assertJsonPath('errors', null);
         $response->assertJsonPath('data.email', 'buyer@example.com');
         $response->assertJsonPath('data.name', 'Buyer');
+        $response->assertJsonPath('data.role', 'membership');
+        $response->assertJsonPath('data.birth_date', '1994-08-17');
         $response->assertJsonMissingPath('data.password');
     }
 }

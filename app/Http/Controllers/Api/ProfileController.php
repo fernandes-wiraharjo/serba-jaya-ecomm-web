@@ -12,11 +12,23 @@ use App\Support\ProfilePhoto;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 #[Group('Users')]
 class ProfileController extends ApiController
 {
+    /**
+     * Return the signed-in user's profile.
+     *
+     * Requires the Sanctum bearer token and the API signature headers.
+     * birth_date is a date, Y-m-d. role is reguler, membership, or marketing.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        return $this->success($request->user());
+    }
+
     /**
      * Update the signed-in user's profile.
      *

@@ -50,7 +50,6 @@ class ApiDocumentationTest extends TestCase
             '"tags":["Miscellaneous"]',
             '"tags":["Product"]',
             '"tags":["Users"]',
-            '"tags":["User"]',
             '"tags":["Referral"]',
         ], false);
     }
