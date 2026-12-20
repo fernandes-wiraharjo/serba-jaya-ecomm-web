@@ -24,7 +24,7 @@ class ProductIndexTest extends TestCase
         GfCategoryImage::factory()->create([
             'group_id' => 1,
             'image_disk' => 'public',
-            'image_path' => 'category-images/1/rice.webp',
+            'image_path' => 'images/categories/1/rice.webp',
         ]);
 
         $this->signedApi('GET', route('api.products.categories'))
@@ -36,7 +36,7 @@ class ProductIndexTest extends TestCase
                     'categories' => [
                         [
                             'name' => 'BERAS & TEPUNG',
-                            'image_url' => Storage::disk('public')->url('category-images/1/rice.webp'),
+                            'image_url' => Storage::disk('public')->url('images/categories/1/rice.webp'),
                         ],
                         [
                             'name' => 'MINUMAN',

@@ -99,7 +99,7 @@ class AdminProductShopTest extends TestCase
         $this->assertSame('public', $detail->image_disk);
         $this->assertNotNull($detail->image_path);
 
-        $files = Storage::disk('public')->allFiles('product-images/'.$product->id);
+        $files = Storage::disk('public')->allFiles('images/products/'.$product->id);
         $this->assertCount(1, $files);
         $stored = (new ImageManager(Driver::class))->decodeBinary(Storage::disk('public')->get($files[0]));
         $this->assertSame(1200, $stored->width());
@@ -221,7 +221,7 @@ class AdminProductShopTest extends TestCase
         $detail = GfProductDetail::factory()->create([
             'gf_product_id' => $product->id,
             'image_disk' => 'public',
-            'image_path' => 'product-images/'.$product->id.'/old.webp',
+            'image_path' => 'images/products/'.$product->id.'/old.webp',
         ]);
         Storage::disk('public')->put($detail->image_path, 'old');
 
@@ -232,9 +232,9 @@ class AdminProductShopTest extends TestCase
             ])
             ->assertRedirect(route('admin.products.edit', $product));
 
-        Storage::disk('public')->assertMissing('product-images/'.$product->id.'/old.webp');
+        Storage::disk('public')->assertMissing('images/products/'.$product->id.'/old.webp');
         $detail->refresh();
-        $this->assertNotSame('product-images/'.$product->id.'/old.webp', $detail->image_path);
+        $this->assertNotSame('images/products/'.$product->id.'/old.webp', $detail->image_path);
         $this->assertSame('Beras premium untuk kebutuhan keluarga sehari-hari.', $detail->description);
         $replacement = $detail->image_path;
 

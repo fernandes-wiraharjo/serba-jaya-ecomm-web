@@ -123,7 +123,7 @@ class ProfileController extends ApiController
              */
             'gender' => $gender instanceof Gender ? $gender->value : null,
             /**
-             * @example http://localhost/storage/profile-photos/770001/photo.webp
+             * @example http://localhost/storage/images/profile-picture/770001/photo.webp
              */
             'profile_photo_url' => $user->profile_photo_url,
             /**
