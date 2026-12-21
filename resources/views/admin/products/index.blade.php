@@ -78,14 +78,14 @@
                                 @foreach ($shopPriceLabels as $level => $label)
                                     @php($price = $product->salePrices->firstWhere('level', $level))
                                     @php($promo = $promosReady ? $product->promoPrices->firstWhere('level', $level) : null)
-                                    <li class="flex items-baseline justify-between gap-3 border-t border-slate-200 py-1 text-xs">
+                                    <li class="grid gap-0.5 border-t border-slate-200 py-1.5 text-xs">
                                         <span>{{ $label }}</span>
-                                        <span class="text-right whitespace-nowrap">
+                                        <span class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-semibold">
                                             @if ($price && $promo?->isActive())
-                                                <span class="text-slate-400 line-through">{{ $rupiah($price->amount) }}</span>
-                                                {{ $rupiah($promo->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span>
+                                                <span>{{ $rupiah($promo->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span></span>
+                                                <span class="font-normal text-slate-400 line-through">{{ $rupiah($price->amount) }}</span>
                                             @elseif ($price)
-                                                {{ $rupiah($price->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span>
+                                                <span>{{ $rupiah($price->amount) }}<span class="font-medium text-slate-500">/{{ $price->unit }}</span></span>
                                             @else
                                                 —
                                             @endif
