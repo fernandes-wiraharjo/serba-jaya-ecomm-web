@@ -277,4 +277,29 @@ class AdminProductShopTest extends TestCase
         $this->assertSame(0, GfProductQuantityPrice::query()->count());
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
+
+    public function test_description_keeps_headings_and_drops_links_images_and_scripts(): void
+    {
+        $admin = Admin::factory()->create();
+        $product = GfProduct::factory()->create();
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.products.update', $product), [
+                'description' => '<h2 onclick="alert(1)">Beras</h2><p>Premium <strong>5 kg</strong></p><a href="https://example.test">tautan</a><img src="x"><iframe src="https://example.test"></iframe><script>alert(1)</script>',
+            ])
+            ->assertRedirect(route('admin.products.edit', $product));
+
+        $this->assertSame(
+            '<h2>Beras</h2><p>Premium <strong>5 kg</strong></p>tautan',
+            $product->detail()->value('description'),
+        );
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.products.update', $product), [
+                'description' => '<p><br></p>',
+            ])
+            ->assertRedirect(route('admin.products.edit', $product));
+
+        $this->assertNull($product->detail()->value('description'));
+    }
 }

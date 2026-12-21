@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Docs\ApiIntroduction;
 use App\Docs\RouteDocumentOrder;
+use App\Models\User;
 use App\Support\GoogleIdentityProvider;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Socialite\Facades\Socialite;
@@ -21,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+        if (($this->app->environment('local') || $this->app->environment('development')) && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
         }
@@ -48,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
                 ->numbers();
 
             return $rule;
+        });
+
+        Gate::define('viewApiDocs', function (?User $user): bool {
+            return $this->app->environment(['local', 'development']);
         });
 
         Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {

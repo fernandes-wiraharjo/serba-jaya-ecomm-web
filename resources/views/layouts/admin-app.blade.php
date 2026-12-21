@@ -8,6 +8,7 @@
         <title>@yield('title', 'Admin') — {{ config('app.name', 'Serba Jaya') }}</title>
 
         @fonts
+        @stack('styles')
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js"></script>
@@ -192,5 +193,6 @@
         </div>
 
         @sweetAlert
+        @stack('scripts')
     </body>
 </html>
