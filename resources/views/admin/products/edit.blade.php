@@ -145,7 +145,8 @@
 
                 <div class="mt-3">
                     <label for="description" class="{{ $label }}">Deskripsi</label>
-                    <textarea id="description" name="description" rows="4" class="{{ $control }}">{{ old('description', $product->detail?->description) }}</textarea>
+                    <textarea id="description" name="description" rows="6" class="{{ $control }}">{{ old('description', $product->detail?->description) }}</textarea>
+                    <p class="mt-1 text-xs text-slate-500">Judul, tebal, miring, garis bawah, dan daftar. Gambar, video, tautan, dan jenis huruf tidak disimpan.</p>
                     @error('description')
                         <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
                     @enderror
@@ -169,3 +170,25 @@
         </form>
     @endunless
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css">
+@endpush
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+    <script>
+        $('#description').summernote({
+            height: 180,
+            toolbar: [
+                ['style', ['style']],
+                ['font', ['bold', 'italic', 'underline', 'clear']],
+                ['para', ['ul', 'ol']],
+            ],
+            styleTags: ['p', 'h2', 'h3', 'h4'],
+            disableDragAndDrop: true,
+            shortcuts: false,
+        });
+    </script>
+@endpush

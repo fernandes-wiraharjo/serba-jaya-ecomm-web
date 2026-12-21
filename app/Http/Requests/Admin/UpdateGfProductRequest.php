@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\GfProduct;
+use App\Support\ProductDescription;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -27,6 +28,12 @@ class UpdateGfProductRequest extends FormRequest
             $value = $this->input($field);
 
             if (! is_string($value)) {
+                continue;
+            }
+
+            if ($field === 'description') {
+                $merge[$field] = ProductDescription::clean($value);
+
                 continue;
             }
 

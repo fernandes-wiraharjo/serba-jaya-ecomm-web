@@ -55,4 +55,18 @@ class ApiDocumentationTest extends TestCase
             '"tags":["Referral"]',
         ], false);
     }
+
+    public function test_docs_are_available_when_the_environment_is_development(): void
+    {
+        $this->app['env'] = 'development';
+
+        $this->get(route('scramble.docs.ui'))->assertOk();
+    }
+
+    public function test_docs_are_forbidden_when_the_environment_is_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get(route('scramble.docs.ui'))->assertForbidden();
+    }
 }

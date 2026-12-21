@@ -12,3 +12,11 @@
 [x-cloak] {
     display: none !important;
 }
+
+.note-editor,
+.note-editor .note-toolbar,
+.note-editor .note-statusbar,
+.note-editor .dropdown-menu,
+.note-editor .note-btn {
+    border-radius: 0;
+}
