@@ -34,3 +34,36 @@
 .note-editor .note-editable ol {
     list-style: decimal;
 }
+
+.swal2-popup {
+    width: 20rem !important;
+    padding: 0.9rem 0.9rem 0.8rem !important;
+    border-radius: 0 !important;
+    font-size: 0.8125rem !important;
+}
+
+.swal2-title {
+    padding: 0.35rem 0.4rem 0 !important;
+    font-size: 1rem !important;
+}
+
+.swal2-html-container {
+    margin: 0.45rem 0.2rem 0 !important;
+    font-size: 0.8125rem !important;
+}
+
+.swal2-icon {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    margin: 0.25rem auto 0.15rem !important;
+}
+
+.swal2-actions {
+    margin: 0.8rem auto 0 !important;
+}
+
+.swal2-styled {
+    border-radius: 0 !important;
+    padding: 0.4rem 0.75rem !important;
+    font-size: 0.8125rem !important;
+}
