@@ -207,6 +207,30 @@ class ApiClientManagementTest extends TestCase
         $this->assertModelMissing($apiClient);
     }
 
+    public function test_api_client_screens_use_sweetalert_for_regenerate_and_delete(): void
+    {
+        $admin = Admin::factory()->create();
+        $apiClient = ApiClient::factory()->create();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.api-clients.index'))
+            ->assertOk()
+            ->assertSee('Buat ulang rahasia ini?', false)
+            ->assertSee('Rahasia yang sekarang akan berhenti berfungsi.', false)
+            ->assertSee('Hapus klien API ini?', false)
+            ->assertSee('data-confirm-button="Buat ulang"', false)
+            ->assertSee('data-confirm-button="Ya, hapus"', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.api-clients.edit', $apiClient))
+            ->assertOk()
+            ->assertSee('Buat ulang rahasia ini?', false)
+            ->assertSee('Rahasia yang sekarang akan berhenti berfungsi.', false)
+            ->assertSee('data-confirm-button="Buat ulang"', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
+    }
+
     public function test_api_client_screens_leave_signature_instructions_to_the_docs(): void
     {
         $admin = Admin::factory()->create();

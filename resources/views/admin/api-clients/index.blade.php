@@ -51,7 +51,12 @@
                                     <form
                                         method="POST"
                                         action="{{ route('admin.api-clients.regenerate', $apiClient) }}"
-                                        onsubmit="return confirm('Buat ulang rahasia ini? Rahasia yang sekarang akan berhenti berfungsi.')"
+                                        data-confirm
+                                        data-confirm-icon="warning"
+                                        data-confirm-title="Buat ulang rahasia ini?"
+                                        data-confirm-text="Rahasia yang sekarang akan berhenti berfungsi."
+                                        data-confirm-button="Buat ulang"
+                                        data-confirm-cancel="Batal"
                                     >
                                         @csrf
                                         <x-admin.button
@@ -68,7 +73,12 @@
                                     <form
                                         method="POST"
                                         action="{{ route('admin.api-clients.destroy', $apiClient) }}"
-                                        onsubmit="return confirm('Hapus klien API ini?')"
+                                        data-confirm
+                                        data-confirm-icon="warning"
+                                        data-confirm-title="Hapus klien API ini?"
+                                        data-confirm-text="Tindakan ini tidak bisa dibatalkan."
+                                        data-confirm-button="Ya, hapus"
+                                        data-confirm-cancel="Batal"
                                     >
                                         @csrf
                                         @method('DELETE')

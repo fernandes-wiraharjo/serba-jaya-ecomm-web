@@ -57,7 +57,12 @@
                                         <form
                                             method="POST"
                                             action="{{ route('admin.admins.destroy', $managedAdmin) }}"
-                                            onsubmit="return confirm('Hapus akun admin ini?')"
+                                            data-confirm
+                                            data-confirm-icon="warning"
+                                            data-confirm-title="Hapus akun admin ini?"
+                                            data-confirm-text="Tindakan ini tidak bisa dibatalkan."
+                                            data-confirm-button="Ya, hapus"
+                                            data-confirm-cancel="Batal"
                                         >
                                             @csrf
                                             @method('DELETE')

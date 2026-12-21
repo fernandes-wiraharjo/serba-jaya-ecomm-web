@@ -29,6 +29,19 @@ class AdminManagementTest extends TestCase
             ->assertSee($admin->email);
     }
 
+    public function test_admin_index_uses_sweetalert_before_deleting_another_admin(): void
+    {
+        $admin = Admin::factory()->create();
+        Admin::factory()->create();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.admins.index'))
+            ->assertOk()
+            ->assertSee('Hapus akun admin ini?', false)
+            ->assertSee('data-confirm-button="Ya, hapus"', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
+    }
+
     public function test_authenticated_admin_can_create_another_admin(): void
     {
         $admin = Admin::factory()->create();
