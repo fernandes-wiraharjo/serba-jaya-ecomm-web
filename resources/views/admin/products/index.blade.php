@@ -64,12 +64,12 @@
                             <h2 class="min-w-0 truncate text-sm leading-tight font-semibold" title="{{ $product->name }}">{{ $product->name }}</h2>
                             <dl class="mt-0.5 grid gap-0.5">
                                 @if ($product->group_name !== '')
-                                    <div class="grid grid-cols-[3.25rem_minmax(0,1fr)] items-baseline gap-1.5">
+                                    <div class="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-1.5">
                                         <dt class="text-[0.68rem] font-semibold tracking-wide text-slate-500 uppercase">Kategori</dt>
                                         <dd class="min-w-0 truncate text-xs font-semibold" title="{{ $product->group_name }}">{{ $product->group_name }}</dd>
                                     </div>
                                 @endif
-                                <div class="grid grid-cols-[3.25rem_minmax(0,1fr)] items-baseline gap-1.5">
+                                <div class="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-1.5">
                                     <dt class="text-[0.68rem] font-semibold tracking-wide text-slate-500 uppercase">Stok</dt>
                                     <dd class="text-xs font-semibold">{{ \Illuminate\Support\Number::format($product->stock, locale: 'id') }} {{ $product->base_unit }}</dd>
                                 </div>
