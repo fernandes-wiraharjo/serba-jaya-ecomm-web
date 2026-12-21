@@ -207,7 +207,7 @@ class ProfileUpdateTest extends TestCase
 
         $response->assertOk();
 
-        $files = Storage::disk('public')->allFiles('profile-photos/'.$user->id);
+        $files = Storage::disk('public')->allFiles('images/profile-picture/'.$user->id);
         $this->assertCount(1, $files);
         $this->assertStringEndsWith('.webp', $files[0]);
 
@@ -227,7 +227,7 @@ class ProfileUpdateTest extends TestCase
 
         $second->assertOk();
         Storage::disk('public')->assertMissing($files[0]);
-        $remaining = Storage::disk('public')->allFiles('profile-photos/'.$user->id);
+        $remaining = Storage::disk('public')->allFiles('images/profile-picture/'.$user->id);
         $this->assertCount(1, $remaining);
         $this->assertSame(Storage::disk('public')->url($remaining[0]), $second->json('data.profile_photo_url'));
     }
@@ -238,9 +238,9 @@ class ProfileUpdateTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create([
             'profile_photo_disk' => 'local',
-            'profile_photo_path' => 'profile-photos/old.webp',
+            'profile_photo_path' => 'images/profile-picture/old.webp',
         ]);
-        Storage::disk('local')->put('profile-photos/old.webp', 'old');
+        Storage::disk('local')->put('images/profile-picture/old.webp', 'old');
         Sanctum::actingAs($user);
 
         $response = $this->signedPost('/api/user/profile/update', [
@@ -251,7 +251,7 @@ class ProfileUpdateTest extends TestCase
         ]);
 
         $response->assertOk();
-        Storage::disk('local')->assertMissing('profile-photos/old.webp');
+        Storage::disk('local')->assertMissing('images/profile-picture/old.webp');
         $this->assertSame('public', $user->fresh()->profile_photo_disk);
         $this->assertSame(
             Storage::disk('public')->url($user->fresh()->profile_photo_path),

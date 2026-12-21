@@ -9,17 +9,31 @@ use App\Models\Referral;
 use App\Models\ReferralCode;
 use App\Models\User;
 use App\Support\ProfilePhoto;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+#[Group('Users')]
 class ProfileController extends ApiController
 {
+    /**
+     * Return the signed-in user's profile.
+     *
+     * Requires the Sanctum bearer token and the API signature headers.
+     * birth_date is a date, Y-m-d. role is reguler, membership, or marketing.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        return $this->success($request->user());
+    }
+
     /**
      * Update the signed-in user's profile.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * profile_photo is not part of the signature. Optional referral_code is another member's code.
+     * **`profile_photo` is not part of the signature.** Exclude the file from the signed payload. Sign only the text fields. Optional referral_code is another member's code.
      * The response referral_code is this account's share code when an admin has issued one.
      */
     public function update(UpdateProfileRequest $request, ProfilePhoto $profilePhoto): JsonResponse
@@ -121,7 +135,7 @@ class ProfileController extends ApiController
              */
             'gender' => $gender instanceof Gender ? $gender->value : null,
             /**
-             * @example http://localhost/storage/profile-photos/770001/photo.webp
+             * @example http://localhost/storage/images/profile-picture/770001/photo.webp
              */
             'profile_photo_url' => $user->profile_photo_url,
             /**

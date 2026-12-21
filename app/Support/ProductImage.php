@@ -12,8 +12,6 @@ use Intervention\Image\ImageManager;
 
 class ProductImage
 {
-    private const DISK = 'public';
-
     /**
      * Resize the upload so its longest edge is 1200 pixels and store it as WebP.
      *
@@ -29,12 +27,12 @@ class ProductImage
             ->scaleDown(width: 1200, height: 1200)
             ->encode(new WebpEncoder(quality: 82));
 
-        $path = 'product-images/'.$product->id.'/'.Str::uuid().'.webp';
-        Storage::disk(self::DISK)->put($path, (string) $encoded);
+        $path = 'images/products/'.$product->id.'/'.Str::uuid().'.webp';
+        Storage::put($path, (string) $encoded);
         $this->delete($previousDisk, $previousPath);
 
         return [
-            'disk' => self::DISK,
+            'disk' => (string) config('filesystems.default'),
             'path' => $path,
         ];
     }

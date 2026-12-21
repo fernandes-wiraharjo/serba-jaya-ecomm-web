@@ -175,11 +175,33 @@ class ApiIntroduction
         }
         ```
 
+        ## Register by email
+
+        `POST /api/auth/register`
+
+        Use this when the app already has the email and name, for example after the Google SDK returns them, and does not want to send a Google identity token. The request still needs the API signature headers. A JSON body is part of the signature payload.
+
+        ```json
+        {
+          "email": "buyer@example.com",
+          "name": "Buyer",
+          "device_name": "iPhone 16"
+        }
+        ```
+
+        `email` and `name` are required. `device_name` is optional and defaults to `mobile`. It only labels the Sanctum token. The email is stored in lowercase.
+
+        A new email creates a reguler account and returns a Sanctum bearer token. The same email signs in to that account again. A later call does not change the saved name, role, or profile. This API does not check the address with Google.
+
+        Phone, birth date, gender, and the profile photo are still saved with `POST /api/user/profile/update`.
+
+        The response matches Google sign-in: `data.token` and `data.user` with `id`, `name`, and `email`. The message is `Signed in.`
+
         ## Update profile
 
-        Google sign-in stores the name and email. `POST /api/user/profile/update` saves the rest for the signed-in user, and the same request updates that profile later. Send the Sanctum bearer token and the API signature headers. Send the current name, phone, birth date, and gender each time. A missing birth date or gender is stored as null.
+        Email registration and Google sign-in store the name and email. `POST /api/user/profile/update` saves the rest for the signed-in user, and the same request updates that profile later. Send the Sanctum bearer token and the API signature headers. Send the current name, phone, birth date, and gender each time. A missing birth date or gender is stored as null.
 
-        The profile photo is not part of the signature. Sign the text fields only, exactly as sent.
+        **The profile photo is not part of the signature.** Exclude `profile_photo` from the signed payload. Sign the text fields only, exactly as sent.
 
         | Field | Required | Value |
         | --- | --- | --- |
@@ -187,7 +209,7 @@ class ApiIntroduction
         | `phone` | yes | Indonesian mobile number. Spaces and dashes are removed. `0812...`, `+62...`, and a number with no prefix are stored as `628...`. |
         | `birth_date` | no | `Y-m-d`. |
         | `gender` | no | `male` or `female`. |
-        | `profile_photo` | no | Image file, resized to 600 by 600 WebP. The response URL is built from the stored disk and path. |
+        | `profile_photo` | no | Image file, resized to 600 by 600 WebP. **Exclude this file from the signature.** The response URL is built from the stored disk and path. |
         | `referral_code` | no | Another member's code. It is rejected when that code does not exist. |
 
         `GET /api/user/referral/show` returns a marketing user's share code in `data.referral_code`. An admin issues that code by upgrading the user. A reguler user receives `403`. `POST /api/user/referral/code-check` accepts `{ "code": "K7MQ2P9" }` and returns `data.valid`. Any signed-in user can check a code before joining. The signed-in user's own code is not valid, and only a marketing user's code is valid.
