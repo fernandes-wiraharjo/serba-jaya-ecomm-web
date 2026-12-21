@@ -20,3 +20,17 @@
 .note-editor .note-btn {
     border-radius: 0;
 }
+
+.note-editor .note-editable ul,
+.note-editor .note-editable ol {
+    margin-block: 0.5rem;
+    padding-inline-start: 1.5rem;
+}
+
+.note-editor .note-editable ul {
+    list-style: disc;
+}
+
+.note-editor .note-editable ol {
+    list-style: decimal;
+}

@@ -278,6 +278,23 @@ class AdminProductShopTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_description_keeps_bullet_and_numbered_lists(): void
+    {
+        $admin = Admin::factory()->create();
+        $product = GfProduct::factory()->create();
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.products.update', $product), [
+                'description' => '<ul><li>Pulen</li></ul><ol><li>Premium</li></ol>',
+            ])
+            ->assertRedirect(route('admin.products.edit', $product));
+
+        $this->assertSame(
+            '<ul><li>Pulen</li></ul><ol><li>Premium</li></ol>',
+            $product->detail()->value('description'),
+        );
+    }
+
     public function test_description_keeps_headings_and_drops_links_images_and_scripts(): void
     {
         $admin = Admin::factory()->create();
