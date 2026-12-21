@@ -6,6 +6,7 @@ use App\Http\Requests\Api\AppleSignInRequest;
 use App\Http\Requests\Api\GoogleSignInRequest;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
+#[Group('Users')]
 class SocialAuthController extends ApiController
 {
     /**

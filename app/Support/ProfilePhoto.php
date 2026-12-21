@@ -12,8 +12,6 @@ use Intervention\Image\ImageManager;
 
 class ProfilePhoto
 {
-    private const DISK = 'public';
-
     /**
      * Resize the upload to 600 by 600 WebP and return the disk and path to store.
      *
@@ -29,12 +27,12 @@ class ProfilePhoto
             ->cover(600, 600)
             ->encode(new WebpEncoder(quality: 80));
 
-        $path = 'profile-photos/'.$user->id.'/'.Str::uuid().'.webp';
-        Storage::disk(self::DISK)->put($path, (string) $encoded);
+        $path = 'images/profile-picture/'.$user->id.'/'.Str::uuid().'.webp';
+        Storage::put($path, (string) $encoded);
         $this->deletePrevious($user->profile_photo_disk, $user->profile_photo_path, $path);
 
         return [
-            'disk' => self::DISK,
+            'disk' => (string) config('filesystems.default'),
             'path' => $path,
         ];
     }
@@ -48,7 +46,7 @@ class ProfilePhoto
             return;
         }
 
-        if ($disk === self::DISK && $path === $keptPath) {
+        if ($disk === config('filesystems.default') && $path === $keptPath) {
             return;
         }
 

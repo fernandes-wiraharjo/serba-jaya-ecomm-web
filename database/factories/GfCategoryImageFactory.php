@@ -20,7 +20,7 @@ class GfCategoryImageFactory extends Factory
         return [
             'group_id' => fake()->unique()->numberBetween(1, 1000),
             'image_disk' => 'public',
-            'image_path' => 'category-images/1/example.webp',
+            'image_path' => 'images/categories/1/example.webp',
         ];
     }
 }

@@ -43,7 +43,7 @@ class AdminDashboardMissingPhotosTest extends TestCase
         GfProductDetail::factory()->create([
             'gf_product_id' => $photographed->id,
             'image_disk' => 'public',
-            'image_path' => 'product-images/3/photo.webp',
+            'image_path' => 'images/products/3/photo.webp',
         ]);
         GfProduct::factory()->create([
             'code' => 'SMB0004',
@@ -54,7 +54,7 @@ class AdminDashboardMissingPhotosTest extends TestCase
         GfCategoryImage::factory()->create([
             'group_id' => 4,
             'image_disk' => 'public',
-            'image_path' => 'category-images/4/drink.webp',
+            'image_path' => 'images/categories/4/drink.webp',
         ]);
 
         $this->actingAs($admin, 'admin')
@@ -81,12 +81,12 @@ class AdminDashboardMissingPhotosTest extends TestCase
         GfProductDetail::factory()->create([
             'gf_product_id' => $product->id,
             'image_disk' => 'public',
-            'image_path' => 'product-images/1/photo.webp',
+            'image_path' => 'images/products/1/photo.webp',
         ]);
         GfCategoryImage::factory()->create([
             'group_id' => 1,
             'image_disk' => 'public',
-            'image_path' => 'category-images/1/rice.webp',
+            'image_path' => 'images/categories/1/rice.webp',
         ]);
 
         $this->actingAs($admin, 'admin')

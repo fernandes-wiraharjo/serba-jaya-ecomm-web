@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Enums\UserRole;
 use App\Http\Requests\Api\CheckReferralCodeRequest;
 use App\Models\ReferralCode;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+#[Group('Referral')]
 class ReferralCodeController extends ApiController
 {
     /**

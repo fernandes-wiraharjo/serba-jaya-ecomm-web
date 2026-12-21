@@ -101,7 +101,7 @@ class ProductController extends ApiController
      *         "name": "BERAS PULEN 5 KG",
      *         "category": "BERAS & TEPUNG",
      *         "description": "lorem ipsum",
-     *         "image_url": "http://localhost:8120/storage/product-images/1/a31907a4-a66f-4619-8f9a-6a273e59d300.webp",
+     *         "image_url": "http://localhost:8120/storage/images/products/1/a31907a4-a66f-4619-8f9a-6a273e59d300.webp",
      *         "stock": 415,
      *         "unit": "PCS",
      *         "unit_price": 74400,
@@ -189,7 +189,7 @@ class ProductController extends ApiController
                      */
                     'description' => $product->detail?->description,
                     /**
-                     * @example http://localhost:8120/storage/product-images/1/a31907a4-a66f-4619-8f9a-6a273e59d300.webp
+                     * @example http://localhost:8120/storage/images/products/1/a31907a4-a66f-4619-8f9a-6a273e59d300.webp
                      */
                     'image_url' => $product->detail?->image_url,
                     /**

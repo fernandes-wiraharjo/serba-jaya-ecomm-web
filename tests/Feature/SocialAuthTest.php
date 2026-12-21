@@ -50,7 +50,7 @@ class SocialAuthTest extends TestCase
         ]);
 
         $this->withToken($token)
-            ->signedApi('GET', '/api/user')
+            ->signedApi('GET', '/api/user/profile')
             ->assertOk()
             ->assertJsonPath('data.email', 'buyer@example.com');
     }
