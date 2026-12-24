@@ -73,6 +73,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<Cart, $this>
+     */
+    public function cart(): HasOne
+    {
+        return $this->hasOne(Cart::class);
+    }
+
+    /**
      * @return HasOne<ReferralCode, $this>
      */
     public function referralCode(): HasOne

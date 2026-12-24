@@ -7,6 +7,7 @@ use App\Models\GfCategoryImage;
 use App\Models\GfProduct;
 use App\Models\GfProductPromoPrice;
 use App\Models\GfProductSalePrice;
+use App\Models\GfProductUnit;
 use App\Support\RewardPoints;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -85,6 +86,7 @@ class ProductController extends ApiController
      * Price sorting uses the unit price the shop charges: the active promo when one is in effect, otherwise GF sale-price level 1.
      * `unit_promo_price` and `bulk_promo_price` are null unless that level has a promo in effect. Strike `unit_price` or `bulk_price` when its promo price is present.
      * `reward_points` is 1 point for every full Rp 20.000 of the unit price charged. An active unit promo is used when one is in effect; otherwise the GF level-1 price is used. A remainder below Rp 20.000 earns no point.
+     * `stock` is the GF remaining stock in the base unit. `bulk_conversion` is how many base units are in one `bulk_unit`, for example 12 PCS in 1 DUS. It is null when the product has no bulk unit.
      * `category` matches the GF group name exactly. `keyword` matches the product name or the GF group name.
      *
      * Example product SMB0001 from the live catalog.
@@ -109,6 +111,7 @@ class ProductController extends ApiController
      *         "bulk_price": 892200,
      *         "bulk_promo_price": null,
      *         "bulk_unit": "DUS",
+     *         "bulk_conversion": 12,
      *         "reward_points": 3
      *       }
      *     ],
@@ -131,6 +134,7 @@ class ProductController extends ApiController
             ->where('status', 'Aktif')
             ->with([
                 'detail',
+                'units',
                 'salePrices' => function ($query): void {
                     $query->whereIn('level', [1, 2]);
                 },
@@ -221,6 +225,10 @@ class ProductController extends ApiController
                      */
                     'bulk_unit' => $product->salePrices->firstWhere('level', 2)?->unit,
                     /**
+                     * @example 12
+                     */
+                    'bulk_conversion' => $this->bulkConversion($product),
+                    /**
                      * @example 3
                      */
                     'reward_points' => RewardPoints::fromUnitPrice($this->promoAmount($product, 1) ?? $this->priceAmount($product, 1)),
@@ -273,6 +281,25 @@ class ProductController extends ApiController
             'coalesce((select amount from gf_product_promo_prices where gf_product_id = gf_products.id and level = 1 and (starts_on is null or starts_on <= ?) and (ends_on is null or ends_on >= ?) limit 1), (select amount from gf_product_sale_prices where gf_product_id = gf_products.id and level = 1 limit 1)) '.$direction,
             [$today, $today],
         )->orderBy('id', $direction);
+    }
+
+    private function bulkConversion(GfProduct $product): ?int
+    {
+        $bulkUnit = $product->salePrices->firstWhere('level', 2)?->unit;
+
+        if (! is_string($bulkUnit) || $bulkUnit === '') {
+            return null;
+        }
+
+        $matched = $product->units->first(
+            fn (GfProductUnit $unit): bool => strcasecmp($unit->name, $bulkUnit) === 0,
+        );
+
+        if (! $matched instanceof GfProductUnit) {
+            return null;
+        }
+
+        return max(1, $matched->conversion);
     }
 
     private function priceAmount(GfProduct $product, int $level): ?int

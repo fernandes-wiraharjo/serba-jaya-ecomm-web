@@ -6,6 +6,7 @@ use App\Models\GfCategoryImage;
 use App\Models\GfProduct;
 use App\Models\GfProductPromoPrice;
 use App\Models\GfProductSalePrice;
+use App\Models\GfProductUnit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -65,6 +66,7 @@ class ProductIndexTest extends TestCase
             ->assertJsonPath('data.products.0.bulk_price', 892200)
             ->assertJsonPath('data.products.0.bulk_promo_price', null)
             ->assertJsonPath('data.products.0.bulk_unit', 'DUS')
+            ->assertJsonPath('data.products.0.bulk_conversion', 12)
             ->assertJsonPath('data.products.0.reward_points', 3)
             ->assertJsonPath('data.products.1.id', $older->id)
             ->assertJsonPath('data.products.1.reward_points', 0)
@@ -165,6 +167,35 @@ class ProductIndexTest extends TestCase
             ->assertJsonPath('data.products.0.id', $drink->id);
     }
 
+    public function test_bulk_conversion_is_null_when_the_product_has_no_bulk_unit(): void
+    {
+        $product = GfProduct::factory()->create([
+            'name' => 'AIR MINERAL 600 ML',
+            'status' => 'Aktif',
+            'base_unit' => 'PCS',
+        ]);
+        GfProductSalePrice::factory()->create([
+            'gf_product_id' => $product->id,
+            'level' => 1,
+            'unit' => 'PCS',
+            'amount' => 2900,
+        ]);
+        GfProductUnit::factory()->create([
+            'gf_product_id' => $product->id,
+            'position' => 1,
+            'name' => 'PCS',
+            'conversion' => 1,
+        ]);
+
+        $this->signedApi('GET', route('api.products.list'))
+            ->assertOk()
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.bulk_unit', null)
+            ->assertJsonPath('data.products.0.bulk_conversion', null)
+            ->assertJsonPath('data.products.0.unit', 'PCS')
+            ->assertJsonPath('data.products.0.stock', $product->stock);
+    }
+
     public function test_returns_422_when_sort_is_invalid(): void
     {
         $this->signedApi('GET', route('api.products.list'), ['sort' => 'stock'])
@@ -206,6 +237,18 @@ class ProductIndexTest extends TestCase
             'level' => 2,
             'unit' => 'DUS',
             'amount' => $bulkPrice,
+        ]);
+        GfProductUnit::factory()->create([
+            'gf_product_id' => $product->id,
+            'position' => 1,
+            'name' => 'PCS',
+            'conversion' => 1,
+        ]);
+        GfProductUnit::factory()->create([
+            'gf_product_id' => $product->id,
+            'position' => 2,
+            'name' => 'DUS',
+            'conversion' => 12,
         ]);
 
         return $product;

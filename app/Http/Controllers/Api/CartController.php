@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Requests\Api\AddCartItemRequest;
+use App\Http\Requests\Api\RemoveCartItemRequest;
+use App\Http\Requests\Api\UpdateCartItemRequest;
+use App\Http\Responses\ApiResponse;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\GfProduct;
+use App\Models\User;
+use App\Support\CartSummary;
+use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+#[Group('Cart')]
+class CartController extends ApiController
+{
+    public function __construct(private CartSummary $cartSummary) {}
+
+    /**
+     * Return the signed-in buyer's cart.
+     *
+     * Requires the Sanctum bearer token and the API signature headers.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        return $this->success(
+            data: $this->payload($this->cartSummary->forUser($this->buyer($request))),
+            message: 'Cart retrieved.',
+        );
+    }
+
+    /**
+     * Add a product to the signed-in buyer's cart.
+     *
+     * The same product and unit is added to the existing line. `unit` is a GF unit such as PCS or DUS. The request is rejected when the resulting quantity needs more base stock than GF currently has.
+     */
+    public function add(AddCartItemRequest $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+        $product = $this->product((int) $request->validated('product_id'));
+
+        if ($product === null || $product->status !== 'Aktif') {
+            return $this->error('The selected product is not available.', 422, [
+                'product_id' => ['The selected product is not available.'],
+            ]);
+        }
+
+        $unit = $this->cartSummary->canonicalUnit($product, (string) $request->validated('unit'));
+
+        if ($unit === null) {
+            return $this->error('The selected unit is invalid.', 422, [
+                'unit' => ['The selected unit is invalid.'],
+            ]);
+        }
+
+        $quantity = (int) $request->validated('quantity');
+
+        $cart = DB::transaction(function () use ($buyer, $product, $unit, $quantity): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+            $product->load($this->cartSummary->productRelations());
+
+            $item = $cart->items->first(
+                fn (CartItem $cartItem): bool => $cartItem->gf_product_id === $product->id && $cartItem->unit === $unit,
+            );
+            $nextQuantity = $quantity + ($item?->quantity ?? 0);
+            $this->assertStock($cart, $product, $unit, $nextQuantity, $item?->id);
+
+            if ($item instanceof CartItem) {
+                $item->update(['quantity' => $nextQuantity]);
+            } else {
+                $cart->items()->create([
+                    'gf_product_id' => $product->id,
+                    'unit' => $unit,
+                    'quantity' => $nextQuantity,
+                ]);
+            }
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart updated.',
+        );
+    }
+
+    /**
+     * Change the quantity of one cart line.
+     *
+     * A line that no longer has enough stock is removed with cart/item/remove. Quantity cannot be set to zero.
+     * Send the cart item `id` in the payload.
+     */
+    public function update(UpdateCartItemRequest $request): JsonResponse
+    {
+        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+        $quantity = (int) $request->validated('quantity');
+
+        $cart = DB::transaction(function () use ($cartItem, $quantity): Cart {
+            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+            $item = $cart->items->firstWhere('id', $cartItem->id);
+
+            if (! $item instanceof CartItem || ! $item->product instanceof GfProduct) {
+                abort(404);
+            }
+
+            $item->product->loadMissing($this->cartSummary->productRelations());
+            $this->assertStock($cart, $item->product, $item->unit, $quantity, $item->id);
+            $item->update(['quantity' => $quantity]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart updated.',
+        );
+    }
+
+    /**
+     * Remove one cart line.
+     *
+     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item `id` in the payload.
+     */
+    public function remove(RemoveCartItemRequest $request): JsonResponse
+    {
+        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+
+        $cart = DB::transaction(function () use ($cartItem): Cart {
+            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
+            $cartItem->delete();
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart item removed.',
+        );
+    }
+
+    private function buyer(Request $request): User
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
+    }
+
+    private function ownedItem(Request $request, string $id): CartItem
+    {
+        $cartItem = CartItem::query()->with('cart')->find($id);
+
+        if (! $cartItem instanceof CartItem || $cartItem->cart?->user_id !== $this->buyer($request)->id) {
+            abort(404);
+        }
+
+        return $cartItem;
+    }
+
+    private function product(int $id): ?GfProduct
+    {
+        return GfProduct::query()->with($this->cartSummary->productRelations())->find($id);
+    }
+
+    private function assertStock(Cart $cart, GfProduct $product, string $unit, int $quantity, ?string $ignoreItemId): void
+    {
+        $locked = GfProduct::query()->whereKey($product->id)->lockForUpdate()->first();
+
+        if (! $locked instanceof GfProduct || $locked->status !== 'Aktif') {
+            throw new HttpResponseException(ApiResponse::error('The selected product is not available.', 422, [
+                'product_id' => ['The selected product is not available.'],
+            ]));
+        }
+
+        $locked->load($this->cartSummary->productRelations());
+        $conversion = $this->cartSummary->conversion($locked, $unit) ?? 1;
+        $needed = $this->cartSummary->neededBaseQuantity($cart, $locked, $ignoreItemId) + ($quantity * $conversion);
+
+        if ($needed > $locked->stock) {
+            throw new HttpResponseException(ApiResponse::error('Not enough stock.', 422, [
+                'quantity' => ['Not enough stock.'],
+            ]));
+        }
+    }
+
+    /**
+     * @param  array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @return array<string, mixed>
+     */
+    private function payload(array $summary): array
+    {
+        return [
+            /**
+             * @example true
+             */
+            'can_checkout' => $summary['can_checkout'],
+            /**
+             * @example null
+             */
+            'coupon_code' => $summary['coupon_code'],
+            'items' => array_map(fn (array $item): array => [
+                /**
+                 * @example 01gd4d3tgrrfqeda94gdbtdk5c
+                 */
+                'id' => $item['id'],
+                /**
+                 * @example 1
+                 */
+                'product_id' => $item['product_id'],
+                /**
+                 * @example null
+                 */
+                'note' => $item['note'],
+                /**
+                 * @example SMB0001
+                 */
+                'code' => $item['code'],
+                /**
+                 * @example "BERAS PULEN 5 KG"
+                 */
+                'name' => $item['name'],
+                /**
+                 * @example null
+                 */
+                'image_url' => $item['image_url'],
+                /**
+                 * @example PCS
+                 */
+                'unit' => $item['unit'],
+                /**
+                 * @example 2
+                 */
+                'quantity' => $item['quantity'],
+                /**
+                 * @example 415
+                 */
+                'available_quantity' => $item['available_quantity'],
+                /**
+                 * @example 74400
+                 */
+                'unit_price' => $item['unit_price'],
+                /**
+                 * @example null
+                 */
+                'unit_promo_price' => $item['unit_promo_price'],
+                /**
+                 * @example 148800
+                 */
+                'line_total' => $item['line_total'],
+                /**
+                 * @example true
+                 */
+                'can_checkout' => $item['can_checkout'],
+            ], $summary['items']),
+            /**
+             * @example 2
+             */
+            'item_counts' => $summary['item_counts'],
+            /**
+             * @example 148800
+             */
+            'total' => $summary['total'],
+        ];
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function lockedRelations(): array
+    {
+        return [
+            'items.product' => function ($query): void {
+                $query->with($this->cartSummary->productRelations());
+            },
+        ];
+    }
+}
