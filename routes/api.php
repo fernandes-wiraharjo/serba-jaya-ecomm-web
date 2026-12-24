@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\EmailRegistrationController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
@@ -33,6 +34,13 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
 
         Route::post('update', [ProfileController::class, 'update'])
             ->name('api.user.profile.update');
+    });
+
+    Route::prefix('cart')->group(function (): void {
+        Route::get('/', [CartController::class, 'show'])->name('api.user.cart');
+        Route::post('add', [CartController::class, 'add'])->name('api.user.cart.add');
+        Route::post('item/update', [CartController::class, 'update'])->name('api.user.cart.item.update');
+        Route::post('item/remove', [CartController::class, 'remove'])->name('api.user.cart.item.remove');
     });
 
     Route::prefix('referral')->group(function (): void {

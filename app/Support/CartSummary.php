@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\GfProduct;
+use App\Models\GfProductPromoPrice;
+use App\Models\GfProductSalePrice;
+use App\Models\GfProductUnit;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+
+class CartSummary
+{
+    /**
+     * Build the signed-in buyer's cart, including live stock and checkout flags.
+     *
+     * @return array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     */
+    public function forUser(User $user): array
+    {
+        $cart = $user->cart()->with($this->itemRelations())->first();
+
+        if (! $cart instanceof Cart) {
+            return [
+                'can_checkout' => false,
+                'coupon_code' => null,
+                'items' => [],
+                'item_counts' => 0,
+                'total' => 0,
+            ];
+        }
+
+        return $this->fromCart($cart);
+    }
+
+    /**
+     * @return array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     */
+    public function fromCart(Cart $cart): array
+    {
+        $cart->loadMissing($this->itemRelations());
+
+        $neededByProduct = $this->neededBaseQuantityByProduct($cart->items);
+        $items = [];
+        $itemCounts = 0;
+        $total = 0;
+        $canCheckout = $cart->items->isNotEmpty();
+
+        foreach ($cart->items as $item) {
+            $line = $this->line($item, $neededByProduct);
+            $items[] = $line;
+            $itemCounts += $line['quantity'];
+            $total += $line['line_total'];
+
+            if (! $line['can_checkout']) {
+                $canCheckout = false;
+            }
+        }
+
+        return [
+            'can_checkout' => $canCheckout,
+            'coupon_code' => $cart->coupon_code,
+            'items' => $items,
+            'item_counts' => $itemCounts,
+            'total' => $total,
+        ];
+    }
+
+    public function conversion(GfProduct $product, string $unit): ?int
+    {
+        $matched = $product->units->first(
+            fn (GfProductUnit $productUnit): bool => strcasecmp($productUnit->name, $unit) === 0,
+        );
+
+        if ($matched instanceof GfProductUnit) {
+            return max(1, $matched->conversion);
+        }
+
+        if ($product->base_unit !== '' && strcasecmp($product->base_unit, $unit) === 0) {
+            return 1;
+        }
+
+        return null;
+    }
+
+    public function canonicalUnit(GfProduct $product, string $unit): ?string
+    {
+        $matched = $product->units->first(
+            fn (GfProductUnit $productUnit): bool => strcasecmp($productUnit->name, $unit) === 0,
+        );
+
+        if ($matched instanceof GfProductUnit) {
+            return $matched->name;
+        }
+
+        if ($product->base_unit !== '' && strcasecmp($product->base_unit, $unit) === 0) {
+            return $product->base_unit;
+        }
+
+        return null;
+    }
+
+    public function neededBaseQuantity(Cart $cart, GfProduct $product, ?string $ignoreItemId = null): int
+    {
+        $needed = 0;
+
+        foreach ($cart->items as $item) {
+            if ($ignoreItemId !== null && $item->id === $ignoreItemId) {
+                continue;
+            }
+
+            if ($item->gf_product_id !== $product->id) {
+                continue;
+            }
+
+            $conversion = $this->conversion($product, $item->unit) ?? 1;
+            $needed += $item->quantity * $conversion;
+        }
+
+        return $needed;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function productRelations(): array
+    {
+        $relations = [
+            'detail',
+            'units',
+            'salePrices' => function ($query): void {
+                $query->whereIn('level', [1, 2]);
+            },
+        ];
+
+        if (Schema::hasTable('gf_product_promo_prices')) {
+            $relations['promoPrices'] = function ($query): void {
+                $query->whereIn('level', [1, 2]);
+            };
+        }
+
+        return $relations;
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function itemRelations(): array
+    {
+        return [
+            'items.product' => function ($query): void {
+                $query->with($this->productRelations());
+            },
+        ];
+    }
+
+    /**
+     * @param  Collection<int, CartItem>  $items
+     * @return array<int, int>
+     */
+    private function neededBaseQuantityByProduct(Collection $items): array
+    {
+        $needed = [];
+
+        foreach ($items as $item) {
+            $product = $item->product;
+            $conversion = $product instanceof GfProduct
+                ? ($this->conversion($product, $item->unit) ?? 1)
+                : 1;
+
+            $needed[$item->gf_product_id] = ($needed[$item->gf_product_id] ?? 0) + ($item->quantity * $conversion);
+        }
+
+        return $needed;
+    }
+
+    /**
+     * @param  array<int, int>  $neededByProduct
+     * @return array<string, mixed>
+     */
+    private function line(CartItem $item, array $neededByProduct): array
+    {
+        $product = $item->product;
+        $unitPrice = null;
+        $promoPrice = null;
+        $stock = 0;
+        $availableQuantity = 0;
+        $lineCanCheckout = false;
+        $conversion = 1;
+
+        if ($product instanceof GfProduct) {
+            $resolvedConversion = $this->conversion($product, $item->unit);
+            $conversion = $resolvedConversion ?? 1;
+            $level = $this->priceLevel($product, $item->unit);
+            $unitPrice = $this->priceAmount($product, $level);
+            $promoPrice = $this->promoAmount($product, $level);
+            $stock = $product->stock;
+            $needed = $neededByProduct[$product->id] ?? ($item->quantity * $conversion);
+            $remaining = max(0, $stock - ($needed - ($item->quantity * $conversion)));
+            $availableQuantity = intdiv($remaining, $conversion);
+            $lineCanCheckout = $product->status === 'Aktif'
+                && $resolvedConversion !== null
+                && $stock > 0
+                && $needed <= $stock;
+        }
+
+        $charged = $promoPrice ?? $unitPrice ?? 0;
+
+        return [
+            'id' => $item->id,
+            'product_id' => $item->gf_product_id,
+            'note' => $item->note,
+            'code' => $product?->code,
+            'name' => $product?->name,
+            'image_url' => $product?->detail?->image_url,
+            'unit' => $item->unit,
+            'quantity' => $item->quantity,
+            'available_quantity' => $availableQuantity,
+            'unit_price' => $unitPrice,
+            'unit_promo_price' => $promoPrice,
+            'line_total' => $charged * $item->quantity,
+            'can_checkout' => $lineCanCheckout,
+        ];
+    }
+
+    private function priceLevel(GfProduct $product, string $unit): int
+    {
+        $bulk = $product->salePrices->firstWhere('level', 2);
+
+        if ($bulk instanceof GfProductSalePrice && strcasecmp($bulk->unit, $unit) === 0) {
+            return 2;
+        }
+
+        return 1;
+    }
+
+    private function priceAmount(GfProduct $product, int $level): ?int
+    {
+        $amount = $product->salePrices->firstWhere('level', $level)?->amount;
+
+        return $amount === null ? null : (int) $amount;
+    }
+
+    private function promoAmount(GfProduct $product, int $level): ?int
+    {
+        if (! $product->relationLoaded('promoPrices')) {
+            return null;
+        }
+
+        $promo = $product->promoPrices->firstWhere('level', $level);
+
+        if (! $promo instanceof GfProductPromoPrice || ! $promo->isActive()) {
+            return null;
+        }
+
+        return (int) $promo->amount;
+    }
+}
