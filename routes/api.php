@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::get('/', [CartController::class, 'show'])->name('api.user.cart');
         Route::post('add', [CartController::class, 'add'])->name('api.user.cart.add');
         Route::post('item/update', [CartController::class, 'update'])->name('api.user.cart.item.update');
+        Route::post('item/note', [CartController::class, 'note'])->name('api.user.cart.item.note');
         Route::post('item/remove', [CartController::class, 'remove'])->name('api.user.cart.item.remove');
     });
 
