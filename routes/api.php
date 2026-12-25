@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ReferralCodeController;
 use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Api\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/server-time', [ServerTimeController::class, 'show'])->name('api.server-time');
@@ -42,7 +43,11 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::post('item/update', [CartController::class, 'update'])->name('api.user.cart.item.update');
         Route::post('item/note', [CartController::class, 'note'])->name('api.user.cart.item.note');
         Route::post('item/remove', [CartController::class, 'remove'])->name('api.user.cart.item.remove');
+        Route::post('voucher', [CartController::class, 'applyVoucher'])->name('api.user.cart.voucher');
+        Route::post('voucher/remove', [CartController::class, 'removeVoucher'])->name('api.user.cart.voucher.remove');
     });
+
+    Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');
 
     Route::prefix('referral')->group(function (): void {
         Route::get('show', [ReferralCodeController::class, 'show'])

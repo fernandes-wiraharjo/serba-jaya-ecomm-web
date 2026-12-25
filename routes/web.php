@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\GfImportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Api\SocialAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
         Route::resource('admins', AdminController::class)->except(['show']);
+        Route::resource('vouchers', VoucherController::class)->except(['show']);
 
         Route::prefix('products')->name('products.')->group(function (): void {
             Route::get('/', [ProductController::class, 'index'])->name('index');
