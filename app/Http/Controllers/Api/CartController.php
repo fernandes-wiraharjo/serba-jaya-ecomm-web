@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\AddCartItemRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
+use App\Http\Requests\Api\UpdateCartItemNoteRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Cart;
@@ -26,7 +27,7 @@ class CartController extends ApiController
      * Return the signed-in buyer's cart.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product.
      */
     public function show(Request $request): JsonResponse
     {
@@ -116,6 +117,36 @@ class CartController extends ApiController
             $item->product->loadMissing($this->cartSummary->productRelations());
             $this->assertStock($cart, $item->product, $item->unit, $quantity, $item->id);
             $item->update(['quantity' => $quantity]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart updated.',
+        );
+    }
+
+    /**
+     * Save or clear the note on one cart line.
+     *
+     * Send the cart item `id` and `note`. A blank note is stored as null. The note may be up to 1000 characters.
+     */
+    public function note(UpdateCartItemNoteRequest $request): JsonResponse
+    {
+        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+        $note = $request->validated('note');
+
+        $cart = DB::transaction(function () use ($cartItem, $note): Cart {
+            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+            $item = $cart->items->firstWhere('id', $cartItem->id);
+
+            if (! $item instanceof CartItem) {
+                abort(404);
+            }
+
+            $item->update(['note' => $note]);
 
             return $cart->refresh();
         });
@@ -221,7 +252,7 @@ class CartController extends ApiController
                  */
                 'product_id' => $item['product_id'],
                 /**
-                 * @example null
+                 * @example "tolong pilihkan stok beras yang paling baru"
                  */
                 'note' => $item['note'],
                 /**
