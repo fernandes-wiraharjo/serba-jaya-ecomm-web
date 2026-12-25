@@ -301,6 +301,144 @@ class CartTest extends TestCase
             ->assertJsonPath('errors.id.0', 'The cart item is required.');
     }
 
+    public function test_note_returns_401_when_the_buyer_is_not_signed_in(): void
+    {
+        $this->signedApi('POST', route('api.user.cart.item.note'), [
+            'id' => '01gd4d3tgrrfqeda94gdbtdk5c',
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ])
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
+    }
+
+    public function test_buyer_can_save_a_cart_item_note(): void
+    {
+        $buyer = User::factory()->create();
+        $product = $this->product(stock: 10);
+        Sanctum::actingAs($buyer);
+
+        $added = $this->signedApi('POST', route('api.user.cart.add'), [
+            'product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 2,
+        ])->assertOk();
+
+        $itemId = $added->json('data.items.0.id');
+
+        $this->travel(1)->seconds();
+
+        $this->signedApi('POST', route('api.user.cart.item.note'), [
+            'id' => $itemId,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Cart updated.')
+            ->assertJsonPath('data.items.0.id', $itemId)
+            ->assertJsonPath('data.items.0.note', 'tolong pilihkan stok beras yang paling baru')
+            ->assertJsonPath('data.items.0.quantity', 2);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $itemId,
+            'quantity' => 2,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ]);
+    }
+
+    public function test_buyer_can_clear_a_cart_item_note(): void
+    {
+        $buyer = User::factory()->create();
+        $product = $this->product(stock: 10);
+        $cart = Cart::factory()->create(['user_id' => $buyer->id]);
+        $item = CartItem::factory()->create([
+            'cart_id' => $cart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.item.note'), [
+            'id' => $item->id,
+            'note' => null,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.items.0.note', null);
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'note' => null,
+        ]);
+    }
+
+    public function test_note_returns_422_when_the_cart_item_id_and_note_are_missing(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('POST', route('api.user.cart.item.note'), [])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id.0', 'The cart item is required.')
+            ->assertJsonPath('errors.note.0', 'The note is required.');
+    }
+
+    public function test_note_returns_422_when_the_note_is_longer_than_1000_characters(): void
+    {
+        $buyer = User::factory()->create();
+        $product = $this->product(stock: 10);
+        Sanctum::actingAs($buyer);
+
+        $added = $this->signedApi('POST', route('api.user.cart.add'), [
+            'product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+        ])->assertOk();
+
+        $itemId = $added->json('data.items.0.id');
+
+        $this->travel(1)->seconds();
+
+        $this->signedApi('POST', route('api.user.cart.item.note'), [
+            'id' => $itemId,
+            'note' => str_repeat('a', 1001),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.note.0', 'The note may not be greater than 1000 characters.');
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $itemId,
+            'note' => null,
+        ]);
+    }
+
+    public function test_updating_quantity_keeps_the_cart_item_note(): void
+    {
+        $buyer = User::factory()->create();
+        $product = $this->product(stock: 10);
+        $cart = Cart::factory()->create(['user_id' => $buyer->id]);
+        $item = CartItem::factory()->create([
+            'cart_id' => $cart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.item.update'), [
+            'id' => $item->id,
+            'quantity' => 2,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.items.0.quantity', 2)
+            ->assertJsonPath('data.items.0.note', 'tolong pilihkan stok beras yang paling baru');
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $item->id,
+            'quantity' => 2,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ]);
+    }
+
     public function test_buyer_can_lower_a_quantity_back_to_the_available_stock(): void
     {
         $buyer = User::factory()->create();
@@ -363,9 +501,17 @@ class CartTest extends TestCase
             'quantity' => 2,
         ])->assertNotFound();
 
+        $this->travel(1)->seconds();
+
+        $this->signedApi('POST', route('api.user.cart.item.note'), [
+            'id' => $itemId,
+            'note' => 'tolong pilihkan stok beras yang paling baru',
+        ])->assertNotFound();
+
         $this->assertDatabaseHas('cart_items', [
             'id' => $itemId,
             'quantity' => 1,
+            'note' => null,
         ]);
     }
 
