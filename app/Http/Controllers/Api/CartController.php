@@ -133,24 +133,35 @@ class CartController extends ApiController
     }
 
     /**
-     * Remove one cart line.
+     * Remove one or more cart lines.
      *
-     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item `id` in the payload.
+     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item ids in `ids`.
      */
     public function remove(RemoveCartItemRequest $request): JsonResponse
     {
-        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+        $buyer = $this->buyer($request);
+        /** @var list<string> $ids */
+        $ids = array_values($request->validated('ids'));
 
-        $cart = DB::transaction(function () use ($cartItem): Cart {
-            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
-            $cartItem->delete();
+        $cart = DB::transaction(function () use ($buyer, $ids): Cart {
+            $cart = Cart::query()->where('user_id', $buyer->id)->lockForUpdate()->first();
+
+            if (! $cart instanceof Cart) {
+                abort(404);
+            }
+
+            if ($cart->items()->whereIn('id', $ids)->count() !== count($ids)) {
+                abort(404);
+            }
+
+            $cart->items()->whereIn('id', $ids)->delete();
 
             return $cart->refresh();
         });
 
         return $this->success(
             data: $this->payload($this->cartSummary->fromCart($cart)),
-            message: 'Cart item removed.',
+            message: 'Cart items removed.',
         );
     }
 

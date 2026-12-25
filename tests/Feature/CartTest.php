@@ -234,10 +234,10 @@ class CartTest extends TestCase
         $this->travel(1)->seconds();
 
         $this->signedApi('POST', route('api.user.cart.item.remove'), [
-            'id' => $drinkItemId,
+            'ids' => [$drinkItemId],
         ])
             ->assertOk()
-            ->assertJsonPath('message', 'Cart item removed.')
+            ->assertJsonPath('message', 'Cart items removed.')
             ->assertJsonPath('data.can_checkout', true)
             ->assertJsonPath('data.item_counts', 2)
             ->assertJsonCount(1, 'data.items');
@@ -274,7 +274,7 @@ class CartTest extends TestCase
         $this->travel(1)->seconds();
 
         $this->signedApi('POST', route('api.user.cart.item.remove'), [
-            'id' => $added->json('data.items.0.id'),
+            'ids' => [$added->json('data.items.0.id')],
         ])
             ->assertOk()
             ->assertJsonPath('data.can_checkout', false)
@@ -292,13 +292,64 @@ class CartTest extends TestCase
             ->assertJsonPath('errors.id.0', 'The cart item is required.');
     }
 
-    public function test_remove_returns_422_when_the_cart_item_id_is_missing(): void
+    public function test_remove_returns_422_when_the_cart_item_ids_are_missing(): void
     {
         Sanctum::actingAs(User::factory()->create());
 
         $this->signedApi('POST', route('api.user.cart.item.remove'), [])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.id.0', 'The cart item is required.');
+            ->assertJsonPath('errors.ids.0', 'The cart items are required.');
+    }
+
+    public function test_remove_returns_422_when_a_cart_item_id_is_invalid(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('POST', route('api.user.cart.item.remove'), [
+            'ids' => ['not-a-ulid'],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors', [
+                'ids.0' => ['The cart item is invalid.'],
+            ]);
+    }
+
+    public function test_buyer_can_remove_several_cart_items(): void
+    {
+        $buyer = User::factory()->create();
+        $rice = $this->product(stock: 10);
+        $drink = $this->product(stock: 4, code: 'SMB0002', name: 'AIR MINERAL 600 ML');
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.add'), [
+            'product_id' => $rice->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+        ])->assertOk();
+
+        $this->travel(1)->seconds();
+
+        $added = $this->signedApi('POST', route('api.user.cart.add'), [
+            'product_id' => $drink->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+        ])->assertOk();
+
+        $riceItem = CartItem::query()->findOrFail($added->json('data.items.0.id'));
+        $drinkItem = CartItem::query()->findOrFail($added->json('data.items.1.id'));
+
+        $this->travel(1)->seconds();
+
+        $this->signedApi('POST', route('api.user.cart.item.remove'), [
+            'ids' => [$riceItem->id, $drinkItem->id],
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Cart items removed.')
+            ->assertJsonPath('data.item_counts', 0)
+            ->assertJsonCount(0, 'data.items');
+
+        $this->assertModelMissing($riceItem);
+        $this->assertModelMissing($drinkItem);
     }
 
     public function test_buyer_can_lower_a_quantity_back_to_the_available_stock(): void
@@ -349,7 +400,7 @@ class CartTest extends TestCase
         $this->travel(1)->seconds();
 
         $this->signedApi('POST', route('api.user.cart.item.remove'), [
-            'id' => $itemId,
+            'ids' => [$itemId],
         ])->assertNotFound()
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', '')
@@ -367,6 +418,35 @@ class CartTest extends TestCase
             'id' => $itemId,
             'quantity' => 1,
         ]);
+    }
+
+    public function test_remove_returns_404_when_any_id_belongs_to_another_buyer(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $product = $this->product(stock: 5);
+        $ownerCart = Cart::factory()->create(['user_id' => $owner->id]);
+        $otherCart = Cart::factory()->create(['user_id' => $other->id]);
+        $ownerItem = CartItem::factory()->create([
+            'cart_id' => $ownerCart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+        ]);
+        $otherItem = CartItem::factory()->create([
+            'cart_id' => $otherCart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 1,
+        ]);
+        Sanctum::actingAs($owner);
+
+        $this->signedApi('POST', route('api.user.cart.item.remove'), [
+            'ids' => [$ownerItem->id, $otherItem->id],
+        ])->assertNotFound();
+
+        $this->assertModelExists($ownerItem);
+        $this->assertModelExists($otherItem);
     }
 
     public function test_bulk_unit_uses_its_conversion_and_bulk_price(): void

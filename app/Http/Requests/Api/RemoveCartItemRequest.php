@@ -20,7 +20,8 @@ class RemoveCartItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => ['required', 'ulid'],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'ulid', 'distinct'],
         ];
     }
 
@@ -30,8 +31,12 @@ class RemoveCartItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'id.required' => 'The cart item is required.',
-            'id.ulid' => 'The cart item is invalid.',
+            'ids.required' => 'The cart items are required.',
+            'ids.array' => 'The cart items must be an array.',
+            'ids.min' => 'The cart items are required.',
+            'ids.*.required' => 'The cart item is required.',
+            'ids.*.ulid' => 'The cart item is invalid.',
+            'ids.*.distinct' => 'The cart items must be unique.',
         ];
     }
 }
