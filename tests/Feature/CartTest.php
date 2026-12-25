@@ -38,6 +38,8 @@ class CartTest extends TestCase
                 'data' => [
                     'can_checkout' => false,
                     'coupon_code' => null,
+                    'discount_amount' => 0,
+                    'discount_applied_to' => null,
                     'items' => [],
                     'item_counts' => 0,
                     'total' => 0,
@@ -118,6 +120,7 @@ class CartTest extends TestCase
         $this->signedApi('GET', route('api.user.cart'))
             ->assertOk()
             ->assertJsonPath('data.coupon_code', 'HEMAT25')
+            ->assertJsonPath('data.discount_applied_to', null)
             ->assertJsonPath('data.items.0.note', 'tolong pilihkan stok beras yang paling baru')
             ->assertJsonPath('data.items.0.quantity', 1);
     }
@@ -347,7 +350,11 @@ class CartTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.item.remove'), [
             'id' => $itemId,
-        ])->assertNotFound();
+        ])->assertNotFound()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', '')
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('errors', null);
 
         $this->travel(1)->seconds();
 

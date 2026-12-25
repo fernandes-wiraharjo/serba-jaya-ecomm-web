@@ -1,0 +1,479 @@
+<?php
+
+namespace App\Docs;
+
+use Dedoc\Scramble\Support\Generator\Example;
+use Dedoc\Scramble\Support\Generator\MediaType;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Reference;
+use Dedoc\Scramble\Support\Generator\Response;
+use Dedoc\Scramble\Support\Generator\Schema;
+use Dedoc\Scramble\Support\Generator\Types\ArrayType;
+use Dedoc\Scramble\Support\Generator\Types\BooleanType;
+use Dedoc\Scramble\Support\Generator\Types\NullType;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Types\StringType;
+
+class ApiErrorExamples
+{
+    /**
+     * Replace Scramble's generic Laravel error schemas with this API envelope and real examples.
+     */
+    public static function apply(OpenApi $openApi): void
+    {
+        foreach ($openApi->paths as $path) {
+            foreach ($path->operations as $operation) {
+                $operationId = (string) $operation->operationId;
+                $kept = [];
+
+                foreach ($operation->responses ?? [] as $response) {
+                    $resolved = $response instanceof Reference ? $response->resolve() : $response;
+
+                    if (! $resolved instanceof Response || (int) $resolved->code < 400) {
+                        $kept[] = $response;
+                    }
+                }
+
+                $operation->responses = $kept;
+
+                foreach (self::errorsFor($operationId) as $status => $error) {
+                    $operation->addResponse(self::response($status, $error['description'], $error['examples']));
+                }
+            }
+        }
+
+        foreach (array_keys($openApi->components->responses) as $responseName) {
+            $openApi->components->removeResponse($responseName);
+        }
+    }
+
+    /**
+     * @return array<int, array{description: string, examples: array<string, array{summary: string, value: array<string, mixed>}>}>
+     */
+    private static function errorsFor(string $operationId): array
+    {
+        $errors = [
+            401 => [
+                'description' => 'Unauthorized',
+                'examples' => self::signatureExamples(),
+            ],
+        ];
+
+        if (str_starts_with($operationId, 'user.')) {
+            $errors[401]['examples']['unauthenticated'] = self::example(
+                'Missing or invalid Sanctum token',
+                'Unauthenticated.',
+            );
+        }
+
+        return match ($operationId) {
+            'products.list' => $errors + [
+                422 => self::validation('Validation error', [
+                    'invalid_sort' => self::fieldExample(
+                        'Invalid sort',
+                        'sort',
+                        'The selected sort is invalid.',
+                    ),
+                ]),
+            ],
+            'auth.google.url' => $errors + [
+                500 => [
+                    'description' => 'Server error',
+                    'examples' => [
+                        'not_configured' => self::example(
+                            'Google OAuth is not configured',
+                            'Google sign-in is not configured.',
+                        ),
+                    ],
+                ],
+            ],
+            'auth.google' => [
+                401 => [
+                    'description' => 'Unauthorized',
+                    'examples' => self::signatureExamples() + [
+                        'invalid_identity_token' => self::fieldExample(
+                            'Google identity token failed verification',
+                            'identity_token',
+                            'The identity token is invalid.',
+                        ),
+                    ],
+                ],
+                422 => self::validation('Validation error', [
+                    'identity_token_required' => self::fieldExample(
+                        'Missing identity token',
+                        'identity_token',
+                        'The identity token is required.',
+                    ),
+                    'email_missing' => self::fieldExample(
+                        'Identity token has no email',
+                        'identity_token',
+                        'The identity token did not include an email address.',
+                    ),
+                    'email_unverified' => self::fieldExample(
+                        'Identity token email is not verified',
+                        'identity_token',
+                        'The identity token email is not verified.',
+                    ),
+                    'device_name_too_long' => self::fieldExample(
+                        'Device name is too long',
+                        'device_name',
+                        'The device name field must not be greater than 255 characters.',
+                    ),
+                ]),
+            ],
+            'auth.register' => $errors + [
+                422 => self::validation('Validation error', [
+                    'email_required' => self::fieldExample(
+                        'Missing email',
+                        'email',
+                        'The email is required.',
+                    ),
+                    'name_required' => self::fieldExample(
+                        'Missing name',
+                        'name',
+                        'The name is required.',
+                    ),
+                    'email_invalid' => self::fieldExample(
+                        'Invalid email',
+                        'email',
+                        'The email must be a valid email address.',
+                    ),
+                ]),
+                429 => [
+                    'description' => 'Too many requests',
+                    'examples' => [
+                        'throttled' => self::example(
+                            'Register rate limit exceeded',
+                            'Too Many Attempts.',
+                        ),
+                    ],
+                ],
+            ],
+            'user.profile.update' => $errors + [
+                422 => self::validation('Validation error', [
+                    'name_required' => self::fieldExample(
+                        'Missing name',
+                        'name',
+                        'The name is required.',
+                    ),
+                    'phone_required' => self::fieldExample(
+                        'Missing phone',
+                        'phone',
+                        'The phone number is required.',
+                    ),
+                    'phone_invalid' => self::fieldExample(
+                        'Phone is not an Indonesian mobile number',
+                        'phone',
+                        'The phone number must be an Indonesian mobile number.',
+                    ),
+                    'phone_taken' => self::fieldExample(
+                        'Phone already belongs to another user',
+                        'phone',
+                        'The phone number has already been taken.',
+                    ),
+                    'birth_date_invalid' => self::fieldExample(
+                        'Birth date is not Y-m-d',
+                        'birth_date',
+                        'The birth date must use Y-m-d.',
+                    ),
+                    'gender_invalid' => self::fieldExample(
+                        'Invalid gender',
+                        'gender',
+                        'The selected gender is invalid.',
+                    ),
+                    'referral_invalid' => self::fieldExample(
+                        'Referral code cannot be used',
+                        'referral_code',
+                        'The referral code is invalid.',
+                    ),
+                    'referral_already_applied' => self::fieldExample(
+                        'A different referral code is already applied',
+                        'referral_code',
+                        'A referral code has already been applied.',
+                    ),
+                ]),
+            ],
+            'user.cart.add' => $errors + [
+                422 => self::validation('Validation error', [
+                    'product_required' => self::fieldExample(
+                        'Missing product',
+                        'product_id',
+                        'The product is required.',
+                    ),
+                    'product_invalid' => self::fieldExample(
+                        'Unknown product',
+                        'product_id',
+                        'The selected product is invalid.',
+                    ),
+                    'product_unavailable' => self::fieldExample(
+                        'Product is not active',
+                        'product_id',
+                        'The selected product is not available.',
+                    ),
+                    'unit_required' => self::fieldExample(
+                        'Missing unit',
+                        'unit',
+                        'The unit is required.',
+                    ),
+                    'unit_invalid' => self::fieldExample(
+                        'Unit is not sold for this product',
+                        'unit',
+                        'The selected unit is invalid.',
+                    ),
+                    'quantity_required' => self::fieldExample(
+                        'Missing quantity',
+                        'quantity',
+                        'The quantity is required.',
+                    ),
+                    'quantity_min' => self::fieldExample(
+                        'Quantity is below 1',
+                        'quantity',
+                        'The quantity must be at least 1.',
+                    ),
+                    'not_enough_stock' => self::fieldExample(
+                        'Requested quantity exceeds live stock',
+                        'quantity',
+                        'Not enough stock.',
+                    ),
+                ]),
+            ],
+            'user.cart.item.update' => $errors + [
+                404 => self::notFound('Cart item was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing cart item',
+                        'id',
+                        'The cart item is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Cart item id is not a ULID',
+                        'id',
+                        'The cart item is invalid.',
+                    ),
+                    'quantity_required' => self::fieldExample(
+                        'Missing quantity',
+                        'quantity',
+                        'The quantity is required.',
+                    ),
+                    'quantity_min' => self::fieldExample(
+                        'Quantity is below 1',
+                        'quantity',
+                        'The quantity must be at least 1.',
+                    ),
+                    'product_unavailable' => self::fieldExample(
+                        'Product is no longer active',
+                        'product_id',
+                        'The selected product is not available.',
+                    ),
+                    'not_enough_stock' => self::fieldExample(
+                        'Requested quantity exceeds live stock',
+                        'quantity',
+                        'Not enough stock.',
+                    ),
+                ]),
+            ],
+            'user.cart.item.remove' => $errors + [
+                404 => self::notFound('Cart item was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing cart item',
+                        'id',
+                        'The cart item is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Cart item id is not a ULID',
+                        'id',
+                        'The cart item is invalid.',
+                    ),
+                ]),
+            ],
+            'user.cart.voucher' => $errors + [
+                422 => self::validation('Validation error', [
+                    'code_required' => self::fieldExample(
+                        'Missing voucher code',
+                        'code',
+                        'The voucher code is required.',
+                    ),
+                    'voucher_invalid' => self::fieldExample(
+                        'Unknown, expired, not started, or fully used voucher',
+                        'code',
+                        'The selected voucher is invalid.',
+                    ),
+                    'cart_requirements' => self::fieldExample(
+                        'Cart does not meet the voucher',
+                        'code',
+                        'This voucher does not meet the cart requirements.',
+                    ),
+                ]),
+            ],
+            'user.referral.show' => $errors + [
+                403 => self::marketingOnly(),
+                404 => self::notFound(
+                    'Marketing user has no issued code',
+                    'A referral code has not been issued.',
+                ),
+            ],
+            'user.referral.code-check' => $errors + [
+                422 => self::validation('Validation error', [
+                    'code_required' => self::fieldExample(
+                        'Missing referral code',
+                        'code',
+                        'The referral code is required.',
+                    ),
+                ]),
+            ],
+            'user.referral.commission' => $errors + [
+                403 => self::marketingOnly(),
+            ],
+            default => $errors,
+        };
+    }
+
+    /**
+     * @return array<string, array{summary: string, value: array<string, mixed>}>
+     */
+    private static function signatureExamples(): array
+    {
+        return [
+            'missing_client_id' => self::fieldExample(
+                'Missing X-Client-ID header',
+                'api_signature',
+                'The X-Client-ID header is required.',
+            ),
+            'missing_nonce' => self::fieldExample(
+                'Missing X-Nonce header',
+                'api_signature',
+                'The X-Nonce header is required.',
+            ),
+            'missing_signature' => self::fieldExample(
+                'Missing X-Api-Signature header',
+                'api_signature',
+                'The X-Api-Signature header is required.',
+            ),
+            'invalid_signature' => self::fieldExample(
+                'Unknown client or signature mismatch',
+                'api_signature',
+                'The API signature is invalid.',
+            ),
+            'reused_signature' => self::fieldExample(
+                'Signature was already used',
+                'api_signature',
+                'The API signature has already been used.',
+            ),
+        ];
+    }
+
+    /**
+     * @return array{description: string, examples: array<string, array{summary: string, value: array<string, mixed>}>}
+     */
+    private static function marketingOnly(): array
+    {
+        return [
+            'description' => 'Forbidden',
+            'examples' => [
+                'not_marketing' => self::example(
+                    'Signed-in user is not marketing',
+                    'Only marketing users can access this.',
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{description: string, examples: array<string, array{summary: string, value: array<string, mixed>}>}
+     */
+    private static function notFound(string $summary, string $message): array
+    {
+        return [
+            'description' => 'Not found',
+            'examples' => [
+                'not_found' => self::example($summary, $message),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, array{summary: string, value: array<string, mixed>}>  $examples
+     * @return array{description: string, examples: array<string, array{summary: string, value: array<string, mixed>}>}
+     */
+    private static function validation(string $description, array $examples): array
+    {
+        return [
+            'description' => $description,
+            'examples' => $examples,
+        ];
+    }
+
+    /**
+     * @param  array<string, array{summary: string, value: array<string, mixed>}>  $examples
+     */
+    private static function response(int $status, string $description, array $examples): Response
+    {
+        $schema = self::envelopeSchema();
+        $schema->examples(array_map(
+            fn (array $example): array => $example['value'],
+            array_values($examples),
+        ));
+
+        $mediaType = (new MediaType(schema: Schema::fromType($schema)));
+
+        foreach ($examples as $name => $example) {
+            $mediaType->addExample($name, new Example(
+                value: $example['value'],
+                summary: $example['summary'],
+            ));
+        }
+
+        return Response::make($status)
+            ->setDescription($description)
+            ->addContent('application/json', $mediaType);
+    }
+
+    private static function envelopeSchema(): ObjectType
+    {
+        $errors = (new ObjectType)
+            ->additionalProperties((new ArrayType)->setItems(new StringType))
+            ->nullable(true);
+
+        return (new ObjectType)
+            ->addProperty('success', (new BooleanType)->examples([false]))
+            ->addProperty('message', new StringType)
+            ->addProperty('data', new NullType)
+            ->addProperty('errors', $errors)
+            ->setRequired(['success', 'message', 'data', 'errors']);
+    }
+
+    /**
+     * @return array{summary: string, value: array<string, mixed>}
+     */
+    private static function example(string $summary, string $message): array
+    {
+        return [
+            'summary' => $summary,
+            'value' => [
+                'success' => false,
+                'message' => $message,
+                'data' => null,
+                'errors' => null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array{summary: string, value: array<string, mixed>}
+     */
+    private static function fieldExample(string $summary, string $field, string $message): array
+    {
+        return [
+            'summary' => $summary,
+            'value' => [
+                'success' => false,
+                'message' => $message,
+                'data' => null,
+                'errors' => [
+                    $field => [$message],
+                ],
+            ],
+        ];
+    }
+}

@@ -14,10 +14,12 @@ use Illuminate\Support\Facades\Schema;
 
 class CartSummary
 {
+    public function __construct(private VoucherApplicator $vouchers) {}
+
     /**
      * Build the signed-in buyer's cart, including live stock and checkout flags.
      *
-     * @return array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function forUser(User $user): array
     {
@@ -27,6 +29,8 @@ class CartSummary
             return [
                 'can_checkout' => false,
                 'coupon_code' => null,
+                'discount_amount' => 0,
+                'discount_applied_to' => null,
                 'items' => [],
                 'item_counts' => 0,
                 'total' => 0,
@@ -37,7 +41,7 @@ class CartSummary
     }
 
     /**
-     * @return array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function fromCart(Cart $cart): array
     {
@@ -60,13 +64,19 @@ class CartSummary
             }
         }
 
-        return [
+        $summary = [
             'can_checkout' => $canCheckout,
             'coupon_code' => $cart->coupon_code,
             'items' => $items,
             'item_counts' => $itemCounts,
             'total' => $total,
         ];
+
+        $voucher = $this->vouchers->appliedVoucher($summary);
+        $summary['discount_amount'] = $this->vouchers->discountAmount($summary, $voucher);
+        $summary['discount_applied_to'] = $voucher?->apply_to->value;
+
+        return $summary;
     }
 
     public function conversion(GfProduct $product, string $unit): ?int

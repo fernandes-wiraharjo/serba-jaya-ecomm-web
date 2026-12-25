@@ -52,9 +52,11 @@ class VoucherSeederTest extends TestCase
         $this->assertNull($products->image_path);
     }
 
-    public function test_voucher_seeder_does_not_run_outside_development(): void
+    public function test_voucher_seeder_does_not_run_in_production(): void
     {
-        $this->seed(VoucherSeeder::class);
+        $this->app['env'] = 'production';
+
+        $this->app->make(VoucherSeeder::class)->run();
 
         $this->assertSame(0, Voucher::query()->count());
     }

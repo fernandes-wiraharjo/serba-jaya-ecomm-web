@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\AddCartItemRequest;
+use App\Http\Requests\Api\ApplyCartVoucherRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
 use App\Http\Responses\ApiResponse;
@@ -10,7 +11,9 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\GfProduct;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Support\CartSummary;
+use App\Support\VoucherApplicator;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -20,13 +23,16 @@ use Illuminate\Support\Facades\DB;
 #[Group('Cart')]
 class CartController extends ApiController
 {
-    public function __construct(private CartSummary $cartSummary) {}
+    public function __construct(
+        private CartSummary $cartSummary,
+        private VoucherApplicator $vouchers,
+    ) {}
 
     /**
      * Return the signed-in buyer's cart.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
      */
     public function show(Request $request): JsonResponse
     {
@@ -148,6 +154,69 @@ class CartController extends ApiController
         );
     }
 
+    /**
+     * Apply a voucher to the signed-in buyer's cart.
+     *
+     * The voucher must be in the current list and eligible for this cart. Applying another voucher replaces the previous one. Shipping is not on the cart yet, so a shipping voucher is stored with `discount_amount` 0.
+     */
+    public function applyVoucher(ApplyCartVoucherRequest $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+        $code = (string) $request->validated('code');
+        $voucher = $this->vouchers->findListed($code);
+
+        if (! $voucher instanceof Voucher) {
+            return $this->error('The selected voucher is invalid.', 422, [
+                'code' => ['The selected voucher is invalid.'],
+            ]);
+        }
+
+        $cart = DB::transaction(function () use ($buyer, $voucher): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+            $summary = $this->cartSummary->fromCart($cart);
+
+            if (! $this->vouchers->isEligible($voucher, $summary)) {
+                throw new HttpResponseException(ApiResponse::error('This voucher does not meet the cart requirements.', 422, [
+                    'code' => ['This voucher does not meet the cart requirements.'],
+                ]));
+            }
+
+            $cart->update(['coupon_code' => $voucher->code]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Voucher applied.',
+        );
+    }
+
+    /**
+     * Remove the voucher from the signed-in buyer's cart.
+     *
+     * This is the picker's Lepas voucher action. The cart is returned even when no voucher was applied.
+     */
+    public function removeVoucher(Request $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+
+        $cart = DB::transaction(function () use ($buyer): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->update(['coupon_code' => null]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Voucher removed.',
+        );
+    }
+
     private function buyer(Request $request): User
     {
         $user = $request->user();
@@ -197,7 +266,7 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
@@ -211,6 +280,14 @@ class CartController extends ApiController
              * @example null
              */
             'coupon_code' => $summary['coupon_code'],
+            /**
+             * @example 0
+             */
+            'discount_amount' => $summary['discount_amount'],
+            /**
+             * @example null
+             */
+            'discount_applied_to' => $summary['discount_applied_to'],
             'items' => array_map(fn (array $item): array => [
                 /**
                  * @example 01gd4d3tgrrfqeda94gdbtdk5c

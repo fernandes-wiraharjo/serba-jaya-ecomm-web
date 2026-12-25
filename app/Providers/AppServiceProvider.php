@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Docs\ApiErrorExamples;
 use App\Docs\ApiIntroduction;
 use App\Docs\RouteDocumentOrder;
 use App\Models\User;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {
             $openApi->info->setDescription(ApiIntroduction::markdown());
             RouteDocumentOrder::apply($openApi);
+            ApiErrorExamples::apply($openApi);
         });
 
         Event::listen(function (SocialiteWasCalled $event): void {

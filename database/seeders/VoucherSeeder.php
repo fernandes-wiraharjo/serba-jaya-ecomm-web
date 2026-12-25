@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\App;
 class VoucherSeeder extends Seeder
 {
     /**
-     * Seed the current voucher samples on the development server.
+     * Seed the current voucher samples in every environment except production.
      */
     public function run(): void
     {
-        if (! App::environment('development')) {
+        if (App::environment('production')) {
             return;
         }
 
