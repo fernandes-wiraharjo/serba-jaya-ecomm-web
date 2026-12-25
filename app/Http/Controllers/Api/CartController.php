@@ -33,7 +33,7 @@ class CartController extends ApiController
      * Return the signed-in buyer's cart.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
      */
     public function show(Request $request): JsonResponse
     {
@@ -164,24 +164,35 @@ class CartController extends ApiController
     }
 
     /**
-     * Remove one cart line.
+     * Remove one or more cart lines.
      *
-     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item `id` in the payload.
+     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item ids in `ids`.
      */
     public function remove(RemoveCartItemRequest $request): JsonResponse
     {
-        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+        $buyer = $this->buyer($request);
+        /** @var list<string> $ids */
+        $ids = array_values($request->validated('ids'));
 
-        $cart = DB::transaction(function () use ($cartItem): Cart {
-            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
-            $cartItem->delete();
+        $cart = DB::transaction(function () use ($buyer, $ids): Cart {
+            $cart = Cart::query()->where('user_id', $buyer->id)->lockForUpdate()->first();
+
+            if (! $cart instanceof Cart) {
+                abort(404);
+            }
+
+            if ($cart->items()->whereIn('id', $ids)->count() !== count($ids)) {
+                abort(404);
+            }
+
+            $cart->items()->whereIn('id', $ids)->delete();
 
             return $cart->refresh();
         });
 
         return $this->success(
             data: $this->payload($this->cartSummary->fromCart($cart)),
-            message: 'Cart item removed.',
+            message: 'Cart items removed.',
         );
     }
 

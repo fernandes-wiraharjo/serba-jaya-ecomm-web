@@ -275,15 +275,25 @@ class ApiErrorExamples
             'user.cart.item.remove' => $errors + [
                 404 => self::notFound('Cart item was not found', ''),
                 422 => self::validation('Validation error', [
-                    'id_required' => self::fieldExample(
-                        'Missing cart item',
-                        'id',
-                        'The cart item is required.',
+                    'ids_required' => self::fieldExample(
+                        'Missing cart items',
+                        'ids',
+                        'The cart items are required.',
+                    ),
+                    'ids_array' => self::fieldExample(
+                        'Cart items is not an array',
+                        'ids',
+                        'The cart items must be an array.',
                     ),
                     'id_invalid' => self::fieldExample(
                         'Cart item id is not a ULID',
-                        'id',
+                        'ids.0',
                         'The cart item is invalid.',
+                    ),
+                    'ids_distinct' => self::fieldExample(
+                        'Duplicate cart item ids',
+                        'ids.0',
+                        'The cart items must be unique.',
                     ),
                 ]),
             ],
