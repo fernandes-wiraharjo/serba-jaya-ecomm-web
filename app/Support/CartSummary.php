@@ -19,7 +19,7 @@ class CartSummary
     /**
      * Build the signed-in buyer's cart, including live stock and checkout flags.
      *
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function forUser(User $user): array
     {
@@ -31,6 +31,9 @@ class CartSummary
                 'coupon_code' => null,
                 'discount_amount' => 0,
                 'discount_applied_to' => null,
+                'reward_points_used' => 0,
+                'reward_discount' => 0,
+                'reward_points_balance' => (int) $user->reward_points,
                 'items' => [],
                 'item_counts' => 0,
                 'total' => 0,
@@ -41,7 +44,7 @@ class CartSummary
     }
 
     /**
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function fromCart(Cart $cart): array
     {
@@ -76,7 +79,32 @@ class CartSummary
         $summary['discount_amount'] = $this->vouchers->discountAmount($summary, $voucher);
         $summary['discount_applied_to'] = $voucher?->apply_to->value;
 
+        $balance = (int) ($cart->user?->reward_points ?? 0);
+        $payable = max(0, $total - $summary['discount_amount']);
+        $applied = $this->usablePoints($cart, $payable, $balance);
+        $summary['reward_points_used'] = $applied;
+        $summary['reward_discount'] = RewardPoints::discountAmount($applied);
+        $summary['reward_points_balance'] = $balance;
+
         return $summary;
+    }
+
+    /**
+     * Keep the stored redemption within the buyer's balance and the amount left after the voucher discount.
+     */
+    public function usablePoints(Cart $cart, int $payable, int $balance): int
+    {
+        $applied = min(
+            max(0, (int) $cart->reward_points),
+            max(0, $balance),
+            RewardPoints::pointsForAmount($payable),
+        );
+
+        if ($applied !== (int) $cart->reward_points) {
+            $cart->update(['reward_points' => $applied]);
+        }
+
+        return $applied;
     }
 
     public function conversion(GfProduct $product, string $unit): ?int
@@ -161,6 +189,7 @@ class CartSummary
     private function itemRelations(): array
     {
         return [
+            'user',
             'items.product' => function ($query): void {
                 $query->with($this->productRelations());
             },

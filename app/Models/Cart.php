@@ -10,11 +10,28 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'coupon_code'])]
+#[Fillable(['user_id', 'coupon_code', 'reward_points'])]
 class Cart extends Model
 {
     /** @use HasFactory<CartFactory> */
     use HasFactory, HasUlids;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'reward_points' => 0,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'reward_points' => 'integer',
+        ];
+    }
 
     /**
      * @return BelongsTo<User, $this>

@@ -45,6 +45,8 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::post('item/remove', [CartController::class, 'remove'])->name('api.user.cart.item.remove');
         Route::post('voucher', [CartController::class, 'applyVoucher'])->name('api.user.cart.voucher');
         Route::post('voucher/remove', [CartController::class, 'removeVoucher'])->name('api.user.cart.voucher.remove');
+        Route::post('points', [CartController::class, 'applyPoints'])->name('api.user.cart.points');
+        Route::post('points/remove', [CartController::class, 'removePoints'])->name('api.user.cart.points.remove');
     });
 
     Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');
