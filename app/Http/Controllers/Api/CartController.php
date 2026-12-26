@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\AddCartItemRequest;
 use App\Http\Requests\Api\ApplyCartPointsRequest;
+use App\Http\Requests\Api\ApplyCartVoucherRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
 use App\Http\Requests\Api\UpdateCartItemNoteRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
@@ -12,8 +13,10 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\GfProduct;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Support\CartSummary;
 use App\Support\RewardPoints;
+use App\Support\VoucherApplicator;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -23,14 +26,17 @@ use Illuminate\Support\Facades\DB;
 #[Group('Cart')]
 class CartController extends ApiController
 {
-    public function __construct(private CartSummary $cartSummary) {}
+    public function __construct(
+        private CartSummary $cartSummary,
+        private VoucherApplicator $vouchers,
+    ) {}
 
     /**
      * Return the signed-in buyer's cart.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product.
-     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before that discount. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
+     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout.
      */
     public function show(Request $request): JsonResponse
     {
@@ -161,31 +167,105 @@ class CartController extends ApiController
     }
 
     /**
-     * Remove one cart line.
+     * Remove one or more cart lines.
      *
-     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item `id` in the payload.
+     * Use this when a line is out of stock or asks for more than the remaining stock. Checkout stays disabled until every remaining line can be fulfilled. Send the cart item ids in `ids`.
      */
     public function remove(RemoveCartItemRequest $request): JsonResponse
     {
-        $cartItem = $this->ownedItem($request, (string) $request->validated('id'));
+        $buyer = $this->buyer($request);
+        /** @var list<string> $ids */
+        $ids = array_values($request->validated('ids'));
 
-        $cart = DB::transaction(function () use ($cartItem): Cart {
-            $cart = Cart::query()->whereKey($cartItem->cart_id)->lockForUpdate()->firstOrFail();
-            $cartItem->delete();
+        $cart = DB::transaction(function () use ($buyer, $ids): Cart {
+            $cart = Cart::query()->where('user_id', $buyer->id)->lockForUpdate()->first();
+
+            if (! $cart instanceof Cart) {
+                abort(404);
+            }
+
+            if ($cart->items()->whereIn('id', $ids)->count() !== count($ids)) {
+                abort(404);
+            }
+
+            $cart->items()->whereIn('id', $ids)->delete();
 
             return $cart->refresh();
         });
 
         return $this->success(
             data: $this->payload($this->cartSummary->fromCart($cart)),
-            message: 'Cart item removed.',
+            message: 'Cart items removed.',
+        );
+    }
+
+    /**
+     * Apply a voucher to the signed-in buyer's cart.
+     *
+     * The voucher must be in the current list and eligible for this cart. Applying another voucher replaces the previous one. Shipping is not on the cart yet, so a shipping voucher is stored with `discount_amount` 0.
+     */
+    public function applyVoucher(ApplyCartVoucherRequest $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+        $code = (string) $request->validated('code');
+        $voucher = $this->vouchers->findListed($code);
+
+        if (! $voucher instanceof Voucher) {
+            return $this->error('The selected voucher is invalid.', 422, [
+                'code' => ['The selected voucher is invalid.'],
+            ]);
+        }
+
+        $cart = DB::transaction(function () use ($buyer, $voucher): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+            $summary = $this->cartSummary->fromCart($cart);
+
+            if (! $this->vouchers->isEligible($voucher, $summary)) {
+                throw new HttpResponseException(ApiResponse::error('This voucher does not meet the cart requirements.', 422, [
+                    'code' => ['This voucher does not meet the cart requirements.'],
+                ]));
+            }
+
+            $cart->update(['coupon_code' => $voucher->code]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Voucher applied.',
+        );
+    }
+
+    /**
+     * Remove the voucher from the signed-in buyer's cart.
+     *
+     * This is the picker's Lepas voucher action. The cart is returned even when no voucher was applied.
+     */
+    public function removeVoucher(Request $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+
+        $cart = DB::transaction(function () use ($buyer): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->update(['coupon_code' => null]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Voucher removed.',
         );
     }
 
     /**
      * Apply reward points to the signed-in buyer's cart.
      *
-     * Send `points`. One point is worth Rp 100. The points must be within the buyer's balance, and the discount cannot be greater than the cart merchandise total. A remainder below Rp 100 stays payable. The balance is not reduced until checkout.
+     * Send `points`. One point is worth Rp 100. The points must be within the buyer's balance, and the discount cannot be greater than the cart total after the voucher discount. A remainder below Rp 100 stays payable. The balance is not reduced until checkout.
      */
     public function applyPoints(ApplyCartPointsRequest $request): JsonResponse
     {
@@ -217,7 +297,7 @@ class CartController extends ApiController
                 ]));
             }
 
-            if (RewardPoints::discountAmount($points) > $summary['total']) {
+            if (RewardPoints::discountAmount($points) > max(0, $summary['total'] - $summary['discount_amount'])) {
                 throw new HttpResponseException(ApiResponse::error('Reward points cannot exceed the cart total.', 422, [
                     'points' => ['Reward points cannot exceed the cart total.'],
                 ]));
@@ -312,7 +392,7 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
@@ -326,6 +406,14 @@ class CartController extends ApiController
              * @example null
              */
             'coupon_code' => $summary['coupon_code'],
+            /**
+             * @example 0
+             */
+            'discount_amount' => $summary['discount_amount'],
+            /**
+             * @example null
+             */
+            'discount_applied_to' => $summary['discount_applied_to'],
             /**
              * @example 10
              */

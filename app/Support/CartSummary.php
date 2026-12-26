@@ -14,10 +14,12 @@ use Illuminate\Support\Facades\Schema;
 
 class CartSummary
 {
+    public function __construct(private VoucherApplicator $vouchers) {}
+
     /**
      * Build the signed-in buyer's cart, including live stock and checkout flags.
      *
-     * @return array{can_checkout: bool, coupon_code: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function forUser(User $user): array
     {
@@ -27,6 +29,8 @@ class CartSummary
             return [
                 'can_checkout' => false,
                 'coupon_code' => null,
+                'discount_amount' => 0,
+                'discount_applied_to' => null,
                 'reward_points_used' => 0,
                 'reward_discount' => 0,
                 'reward_points_balance' => (int) $user->reward_points,
@@ -40,7 +44,7 @@ class CartSummary
     }
 
     /**
-     * @return array{can_checkout: bool, coupon_code: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function fromCart(Cart $cart): array
     {
@@ -63,30 +67,37 @@ class CartSummary
             }
         }
 
-        $balance = (int) ($cart->user?->reward_points ?? 0);
-        $applied = $this->usablePoints($cart, $total, $balance);
-
-        return [
+        $summary = [
             'can_checkout' => $canCheckout,
             'coupon_code' => $cart->coupon_code,
-            'reward_points_used' => $applied,
-            'reward_discount' => RewardPoints::discountAmount($applied),
-            'reward_points_balance' => $balance,
             'items' => $items,
             'item_counts' => $itemCounts,
             'total' => $total,
         ];
+
+        $voucher = $this->vouchers->appliedVoucher($summary);
+        $summary['discount_amount'] = $this->vouchers->discountAmount($summary, $voucher);
+        $summary['discount_applied_to'] = $voucher?->apply_to->value;
+
+        $balance = (int) ($cart->user?->reward_points ?? 0);
+        $payable = max(0, $total - $summary['discount_amount']);
+        $applied = $this->usablePoints($cart, $payable, $balance);
+        $summary['reward_points_used'] = $applied;
+        $summary['reward_discount'] = RewardPoints::discountAmount($applied);
+        $summary['reward_points_balance'] = $balance;
+
+        return $summary;
     }
 
     /**
-     * Keep the stored redemption within the buyer's balance and the current cart total.
+     * Keep the stored redemption within the buyer's balance and the amount left after the voucher discount.
      */
-    public function usablePoints(Cart $cart, int $total, int $balance): int
+    public function usablePoints(Cart $cart, int $payable, int $balance): int
     {
         $applied = min(
             max(0, (int) $cart->reward_points),
             max(0, $balance),
-            RewardPoints::pointsForAmount($total),
+            RewardPoints::pointsForAmount($payable),
         );
 
         if ($applied !== (int) $cart->reward_points) {

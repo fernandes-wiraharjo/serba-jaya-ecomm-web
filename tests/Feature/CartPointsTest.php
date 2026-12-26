@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\VoucherApplyTo;
+use App\Enums\VoucherValueType;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\GfProduct;
@@ -9,6 +11,7 @@ use App\Models\GfProductDetail;
 use App\Models\GfProductSalePrice;
 use App\Models\GfProductUnit;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -201,6 +204,88 @@ class CartPointsTest extends TestCase
         $this->assertDatabaseHas('carts', [
             'user_id' => $buyer->id,
             'reward_points' => 0,
+        ]);
+    }
+
+    public function test_apply_points_returns_422_when_the_discount_exceeds_the_total_after_the_voucher(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        $buyer = User::factory()->withRewardPoints(1500)->create();
+        $product = $this->product(stock: 10);
+        $cart = Cart::factory()->create([
+            'user_id' => $buyer->id,
+            'coupon_code' => 'SJNEWYEAR10K',
+        ]);
+        CartItem::factory()->create([
+            'cart_id' => $cart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 2,
+        ]);
+        Voucher::factory()->create([
+            'code' => 'SJNEWYEAR10K',
+            'apply_to' => VoucherApplyTo::Cart,
+            'value_type' => VoucherValueType::Fixed,
+            'value' => 10000,
+            'min_purchase' => 100000,
+            'starts_on' => '2026-12-25',
+            'ends_on' => '2027-01-07',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.points'), [
+            'points' => 1389,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Reward points cannot exceed the cart total.')
+            ->assertJsonPath('errors.points.0', 'Reward points cannot exceed the cart total.');
+
+        $this->assertDatabaseHas('carts', [
+            'id' => $cart->id,
+            'reward_points' => 0,
+        ]);
+    }
+
+    public function test_applying_a_voucher_clamps_points_to_the_remaining_total(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        $buyer = User::factory()->withRewardPoints(1500)->create();
+        $product = $this->product(stock: 10);
+        $cart = Cart::factory()->create([
+            'user_id' => $buyer->id,
+            'reward_points' => 1488,
+        ]);
+        CartItem::factory()->create([
+            'cart_id' => $cart->id,
+            'gf_product_id' => $product->id,
+            'unit' => 'PCS',
+            'quantity' => 2,
+        ]);
+        Voucher::factory()->create([
+            'code' => 'SJNEWYEAR10K',
+            'apply_to' => VoucherApplyTo::Cart,
+            'value_type' => VoucherValueType::Fixed,
+            'value' => 10000,
+            'min_purchase' => 100000,
+            'starts_on' => '2026-12-25',
+            'ends_on' => '2027-01-07',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.voucher'), [
+            'code' => 'SJNEWYEAR10K',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.discount_amount', 10000)
+            ->assertJsonPath('data.total', 148800)
+            ->assertJsonPath('data.reward_points_used', 1388)
+            ->assertJsonPath('data.reward_discount', 138800)
+            ->assertJsonPath('data.reward_points_balance', 1500);
+
+        $this->assertDatabaseHas('carts', [
+            'id' => $cart->id,
+            'coupon_code' => 'SJNEWYEAR10K',
+            'reward_points' => 1388,
         ]);
     }
 
