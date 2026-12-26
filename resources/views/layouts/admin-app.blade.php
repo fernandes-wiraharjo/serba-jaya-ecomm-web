@@ -133,7 +133,7 @@
                     </div>
 
                     <div>
-                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Pengiriman</div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Pengaturan</div>
                         <a
                             href="{{ route('admin.store.edit') }}"
                             @click="sidebarOpen = false"
