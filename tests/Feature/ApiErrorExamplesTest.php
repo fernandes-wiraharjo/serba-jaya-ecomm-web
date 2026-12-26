@@ -17,6 +17,7 @@ class ApiErrorExamplesTest extends TestCase
         $response->assertJsonPath('paths./server-time.get.responses.401.content.application/json.schema.properties.success.examples.0', false);
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.401.content.application/json.examples.unauthenticated.value.message', 'Unauthenticated.');
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.422.content.application/json.examples.code_required.value.errors.code.0', 'The voucher code is required.');
+        $response->assertJsonPath('paths./user/addresses.post.responses.422.content.application/json.examples.village_inactive.value.errors.village_kode.0', 'This village is outside the delivery area.');
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.422.content.application/json.examples.voucher_invalid.value.message', 'The selected voucher is invalid.');
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.422.content.application/json.examples.cart_requirements.value.message', 'This voucher does not meet the cart requirements.');
         $response->assertJsonMissingPath('paths./user/cart/voucher.post.responses.403');

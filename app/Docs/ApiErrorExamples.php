@@ -316,6 +316,74 @@ class ApiErrorExamples
                     ),
                 ]),
             ],
+            'user.addresses.store' => $errors + [
+                422 => self::validation('Validation error', [
+                    'label_required' => self::fieldExample(
+                        'Missing address label',
+                        'label',
+                        'The address label is required.',
+                    ),
+                    'phone_invalid' => self::fieldExample(
+                        'Phone is not an Indonesian mobile number',
+                        'phone',
+                        'The phone number must be an Indonesian mobile number.',
+                    ),
+                    'village_inactive' => self::fieldExample(
+                        'Village is outside the delivery area',
+                        'village_kode',
+                        'This village is outside the delivery area.',
+                    ),
+                ]),
+            ],
+            'user.addresses.update' => $errors + [
+                404 => self::notFound('Address was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing address',
+                        'id',
+                        'The address is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Address id is not a ULID',
+                        'id',
+                        'The address is invalid.',
+                    ),
+                    'village_inactive' => self::fieldExample(
+                        'Village is outside the delivery area',
+                        'village_kode',
+                        'This village is outside the delivery area.',
+                    ),
+                ]),
+            ],
+            'user.addresses.default' => $errors + [
+                404 => self::notFound('Address was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing address',
+                        'id',
+                        'The address is required.',
+                    ),
+                ]),
+            ],
+            'user.addresses.delete' => $errors + [
+                404 => self::notFound('Address was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing address',
+                        'id',
+                        'The address is required.',
+                    ),
+                ]),
+            ],
+            'user.wilayah' => $errors + [
+                422 => self::validation('Validation error', [
+                    'parent_invalid' => self::fieldExample(
+                        'Parent wilayah code is invalid',
+                        'parent',
+                        'The parent wilayah is invalid.',
+                    ),
+                ]),
+            ],
             'user.referral.show' => $errors + [
                 403 => self::marketingOnly(),
                 404 => self::notFound(
