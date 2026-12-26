@@ -393,7 +393,7 @@ class CartController extends ApiController
 
     /**
      * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
-     * @return array<string, mixed>
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array{id: string, product_id: int, note: string|null, code: string|null, name: string|null, image_url: string|null, unit: string, quantity: int, available_quantity: int, unit_price: int|null, unit_promo_price: int|null, line_total: int, can_checkout: bool}>, item_counts: int, total: int}
      */
     private function payload(array $summary): array
     {
@@ -426,60 +426,63 @@ class CartController extends ApiController
              * @example 25
              */
             'reward_points_balance' => $summary['reward_points_balance'],
-            'items' => array_map(fn (array $item): array => [
-                /**
-                 * @example 01gd4d3tgrrfqeda94gdbtdk5c
-                 */
-                'id' => $item['id'],
-                /**
-                 * @example 1
-                 */
-                'product_id' => $item['product_id'],
-                /**
-                 * @example "tolong pilihkan stok beras yang paling baru"
-                 */
-                'note' => $item['note'],
-                /**
-                 * @example SMB0001
-                 */
-                'code' => $item['code'],
-                /**
-                 * @example "BERAS PULEN 5 KG"
-                 */
-                'name' => $item['name'],
-                /**
-                 * @example null
-                 */
-                'image_url' => $item['image_url'],
-                /**
-                 * @example PCS
-                 */
-                'unit' => $item['unit'],
-                /**
-                 * @example 2
-                 */
-                'quantity' => $item['quantity'],
-                /**
-                 * @example 415
-                 */
-                'available_quantity' => $item['available_quantity'],
-                /**
-                 * @example 74400
-                 */
-                'unit_price' => $item['unit_price'],
-                /**
-                 * @example null
-                 */
-                'unit_promo_price' => $item['unit_promo_price'],
-                /**
-                 * @example 148800
-                 */
-                'line_total' => $item['line_total'],
-                /**
-                 * @example true
-                 */
-                'can_checkout' => $item['can_checkout'],
-            ], $summary['items']),
+            'items' => collect($summary['items'])
+                ->map(fn (array $item): array => [
+                    /**
+                     * @example "01gd4d3tgrrfqeda94gdbtdk5c"
+                     */
+                    'id' => (string) $item['id'],
+                    /**
+                     * @example 1
+                     */
+                    'product_id' => (int) $item['product_id'],
+                    /**
+                     * @example "tolong pilihkan stok beras yang paling baru"
+                     */
+                    'note' => $item['note'],
+                    /**
+                     * @example "SMB0001"
+                     */
+                    'code' => $item['code'],
+                    /**
+                     * @example "BERAS PULEN 5 KG"
+                     */
+                    'name' => $item['name'],
+                    /**
+                     * @example null
+                     */
+                    'image_url' => $item['image_url'],
+                    /**
+                     * @example "PCS"
+                     */
+                    'unit' => (string) $item['unit'],
+                    /**
+                     * @example 2
+                     */
+                    'quantity' => (int) $item['quantity'],
+                    /**
+                     * @example 415
+                     */
+                    'available_quantity' => (int) $item['available_quantity'],
+                    /**
+                     * @example 74400
+                     */
+                    'unit_price' => $item['unit_price'] === null ? null : (int) $item['unit_price'],
+                    /**
+                     * @example null
+                     */
+                    'unit_promo_price' => $item['unit_promo_price'] === null ? null : (int) $item['unit_promo_price'],
+                    /**
+                     * @example 148800
+                     */
+                    'line_total' => (int) $item['line_total'],
+                    /**
+                     * @example true
+                     */
+                    'can_checkout' => (bool) $item['can_checkout'],
+                ])
+                ->values()
+                ->all(),
             /**
              * @example 2
              */

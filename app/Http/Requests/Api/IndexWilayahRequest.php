@@ -22,6 +22,11 @@ class IndexWilayahRequest extends FormRequest
     public function rules(): array
     {
         return [
+            /**
+             * Province, city, or district kode. Omit to list provinces.
+             *
+             * @example "61.71"
+             */
             'parent' => ['nullable', 'string', 'regex:/^\d{2}(?:\.\d{2}(?:\.\d{2})?)?$/'],
         ];
     }

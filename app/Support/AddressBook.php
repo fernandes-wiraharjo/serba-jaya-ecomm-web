@@ -128,10 +128,46 @@ class AddressBook
              * @example 6281234567890
              */
             'phone' => $address->phone,
-            'province' => $province,
-            'city' => $city,
-            'district' => $district,
-            'village' => $village,
+            'province' => [
+                /**
+                 * @example "61"
+                 */
+                'kode' => (string) $province['kode'],
+                /**
+                 * @example "Kalimantan Barat"
+                 */
+                'nama' => $province['nama'],
+            ],
+            'city' => [
+                /**
+                 * @example "61.71"
+                 */
+                'kode' => (string) $city['kode'],
+                /**
+                 * @example "Kota Pontianak"
+                 */
+                'nama' => $city['nama'],
+            ],
+            'district' => [
+                /**
+                 * @example "61.71.01"
+                 */
+                'kode' => (string) $district['kode'],
+                /**
+                 * @example "Pontianak Selatan"
+                 */
+                'nama' => $district['nama'],
+            ],
+            'village' => [
+                /**
+                 * @example "61.71.01.1002"
+                 */
+                'kode' => (string) $village['kode'],
+                /**
+                 * @example "Benuamelayu Laut"
+                 */
+                'nama' => $village['nama'],
+            ],
             /**
              * @example 78121
              */
@@ -200,13 +236,7 @@ class AddressBook
     private function wilayah(?Wilayah $wilayah): array
     {
         return [
-            /**
-             * @example 61
-             */
             'kode' => $wilayah?->kode ?? '',
-            /**
-             * @example Kalimantan Barat
-             */
             'nama' => $wilayah?->nama,
         ];
     }
