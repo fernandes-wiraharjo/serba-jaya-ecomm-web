@@ -31,8 +31,19 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => UserRole::Reguler,
+            'reward_points' => 0,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Give the buyer a spendable reward-point balance.
+     */
+    public function withRewardPoints(int $points): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'reward_points' => $points,
+        ]);
     }
 
     /**

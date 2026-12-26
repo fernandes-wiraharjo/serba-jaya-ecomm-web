@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\AddCartItemRequest;
+use App\Http\Requests\Api\ApplyCartPointsRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
 use App\Http\Requests\Api\UpdateCartItemNoteRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
@@ -12,6 +13,7 @@ use App\Models\CartItem;
 use App\Models\GfProduct;
 use App\Models\User;
 use App\Support\CartSummary;
+use App\Support\RewardPoints;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +30,7 @@ class CartController extends ApiController
      *
      * Requires the Sanctum bearer token and the API signature headers.
      * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product.
+     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before that discount. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout.
      */
     public function show(Request $request): JsonResponse
     {
@@ -179,6 +182,87 @@ class CartController extends ApiController
         );
     }
 
+    /**
+     * Apply reward points to the signed-in buyer's cart.
+     *
+     * Send `points`. One point is worth Rp 100. The points must be within the buyer's balance, and the discount cannot be greater than the cart merchandise total. A remainder below Rp 100 stays payable. The balance is not reduced until checkout.
+     */
+    public function applyPoints(ApplyCartPointsRequest $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+        $points = (int) $request->validated('points');
+
+        $cart = DB::transaction(function () use ($buyer, $points): Cart {
+            $lockedBuyer = User::query()->whereKey($buyer->id)->lockForUpdate()->firstOrFail();
+            $cart = Cart::query()->where('user_id', $lockedBuyer->id)->lockForUpdate()->first();
+
+            if (! $cart instanceof Cart) {
+                throw new HttpResponseException(ApiResponse::error('Add an item to the cart before using reward points.', 422, [
+                    'points' => ['Add an item to the cart before using reward points.'],
+                ]));
+            }
+
+            $cart->load($this->lockedRelations());
+            $summary = $this->cartSummary->fromCart($cart);
+
+            if ($summary['items'] === []) {
+                throw new HttpResponseException(ApiResponse::error('Add an item to the cart before using reward points.', 422, [
+                    'points' => ['Add an item to the cart before using reward points.'],
+                ]));
+            }
+
+            if ($points > (int) $lockedBuyer->reward_points) {
+                throw new HttpResponseException(ApiResponse::error('You do not have enough reward points.', 422, [
+                    'points' => ['You do not have enough reward points.'],
+                ]));
+            }
+
+            if (RewardPoints::discountAmount($points) > $summary['total']) {
+                throw new HttpResponseException(ApiResponse::error('Reward points cannot exceed the cart total.', 422, [
+                    'points' => ['Reward points cannot exceed the cart total.'],
+                ]));
+            }
+
+            $cart->update(['reward_points' => $points]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart updated.',
+        );
+    }
+
+    /**
+     * Remove reward points from the signed-in buyer's cart.
+     *
+     * The buyer's point balance is unchanged.
+     */
+    public function removePoints(Request $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+
+        $cart = DB::transaction(function () use ($buyer): ?Cart {
+            $cart = Cart::query()->where('user_id', $buyer->id)->lockForUpdate()->first();
+
+            if (! $cart instanceof Cart) {
+                return null;
+            }
+
+            $cart->update(['reward_points' => 0]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($cart instanceof Cart
+                ? $this->cartSummary->fromCart($cart)
+                : $this->cartSummary->forUser($buyer)),
+            message: 'Cart updated.',
+        );
+    }
+
     private function buyer(Request $request): User
     {
         $user = $request->user();
@@ -228,7 +312,7 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{can_checkout: bool, coupon_code: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
@@ -242,6 +326,18 @@ class CartController extends ApiController
              * @example null
              */
             'coupon_code' => $summary['coupon_code'],
+            /**
+             * @example 10
+             */
+            'reward_points_used' => $summary['reward_points_used'],
+            /**
+             * @example 1000
+             */
+            'reward_discount' => $summary['reward_discount'],
+            /**
+             * @example 25
+             */
+            'reward_points_balance' => $summary['reward_points_balance'],
             'items' => array_map(fn (array $item): array => [
                 /**
                  * @example 01gd4d3tgrrfqeda94gdbtdk5c
@@ -313,6 +409,7 @@ class CartController extends ApiController
     private function lockedRelations(): array
     {
         return [
+            'user',
             'items.product' => function ($query): void {
                 $query->with($this->cartSummary->productRelations());
             },

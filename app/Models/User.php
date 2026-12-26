@@ -31,6 +31,7 @@ class User extends Authenticatable
      */
     protected $attributes = [
         'role' => 'reguler',
+        'reward_points' => 0,
     ];
 
     /**
@@ -46,6 +47,7 @@ class User extends Authenticatable
             'birth_date' => 'date:Y-m-d',
             'gender' => Gender::class,
             'role' => UserRole::class,
+            'reward_points' => 'integer',
         ];
     }
 

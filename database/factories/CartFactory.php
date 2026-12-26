@@ -21,6 +21,7 @@ class CartFactory extends Factory
         return [
             'user_id' => User::factory(),
             'coupon_code' => null,
+            'reward_points' => 0,
         ];
     }
 }

@@ -38,6 +38,9 @@ class CartTest extends TestCase
                 'data' => [
                     'can_checkout' => false,
                     'coupon_code' => null,
+                    'reward_points_used' => 0,
+                    'reward_discount' => 0,
+                    'reward_points_balance' => 0,
                     'items' => [],
                     'item_counts' => 0,
                     'total' => 0,

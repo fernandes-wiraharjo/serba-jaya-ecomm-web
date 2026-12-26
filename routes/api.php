@@ -42,6 +42,8 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::post('item/update', [CartController::class, 'update'])->name('api.user.cart.item.update');
         Route::post('item/note', [CartController::class, 'note'])->name('api.user.cart.item.note');
         Route::post('item/remove', [CartController::class, 'remove'])->name('api.user.cart.item.remove');
+        Route::post('points', [CartController::class, 'applyPoints'])->name('api.user.cart.points');
+        Route::post('points/remove', [CartController::class, 'removePoints'])->name('api.user.cart.points.remove');
     });
 
     Route::prefix('referral')->group(function (): void {
