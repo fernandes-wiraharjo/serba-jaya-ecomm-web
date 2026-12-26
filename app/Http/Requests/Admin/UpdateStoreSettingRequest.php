@@ -14,21 +14,10 @@ class UpdateStoreSettingRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $merge = [];
+        $address = $this->input('address');
 
-        foreach (['address', 'bank_name', 'bank_account_number', 'bank_account_name'] as $field) {
-            $value = $this->input($field);
-            if (is_string($value)) {
-                $merge[$field] = trim($value);
-            }
-        }
-
-        if (isset($merge['bank_account_number'])) {
-            $merge['bank_account_number'] = preg_replace('/\s+/', '', $merge['bank_account_number']) ?? '';
-        }
-
-        if ($merge !== []) {
-            $this->merge($merge);
+        if (is_string($address)) {
+            $this->merge(['address' => trim($address)]);
         }
     }
 
@@ -41,9 +30,6 @@ class UpdateStoreSettingRequest extends FormRequest
             'address' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'bank_name' => ['required', 'string', 'max:100'],
-            'bank_account_number' => ['required', 'string', 'max:50', 'regex:/^\d+$/'],
-            'bank_account_name' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -58,10 +44,6 @@ class UpdateStoreSettingRequest extends FormRequest
             'latitude.between' => 'Latitude harus antara -90 dan 90.',
             'longitude.required' => 'Longitude wajib diisi.',
             'longitude.between' => 'Longitude harus antara -180 dan 180.',
-            'bank_name.required' => 'Nama bank wajib diisi.',
-            'bank_account_number.required' => 'Nomor rekening wajib diisi.',
-            'bank_account_number.regex' => 'Nomor rekening hanya boleh berisi angka.',
-            'bank_account_name.required' => 'Nama pemilik rekening wajib diisi.',
         ];
     }
 }

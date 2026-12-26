@@ -16,9 +16,6 @@ return new class extends Migration
             $table->string('address');
             $table->decimal('latitude', 10, 7);
             $table->decimal('longitude', 10, 7);
-            $table->string('bank_name');
-            $table->string('bank_account_number', 50);
-            $table->string('bank_account_name');
             $table->timestamps();
         });
     }

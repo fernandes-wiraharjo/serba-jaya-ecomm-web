@@ -56,7 +56,7 @@
                     </button>
                 </div>
 
-                <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+                <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-none p-2">
                     <a
                         href="{{ route('admin.dashboard') }}"
                         @click="sidebarOpen = false"
@@ -69,101 +69,105 @@
                         <span>Dasbor</span>
                     </a>
 
-                    <a
-                        href="{{ route('admin.users.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.users.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:users" width="1rem" height="1rem" />
-                        <span>Pengguna</span>
-                    </a>
+                    <div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Katalog</div>
+                        <a
+                            href="{{ route('admin.products.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.products.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:package" width="1rem" height="1rem" />
+                            <span>Produk</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.categories.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.categories.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:tags" width="1rem" height="1rem" />
+                            <span>Kategori</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.banners.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.banners.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:image" width="1rem" height="1rem" />
+                            <span>Banner</span>
+                        </a>
+                    </div>
 
-                    <a
-                        href="{{ route('admin.products.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.products.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:package" width="1rem" height="1rem" />
-                        <span>Produk</span>
-                    </a>
+                    <div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Penjualan</div>
+                        <a
+                            href="{{ route('admin.users.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.users.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:users" width="1rem" height="1rem" />
+                            <span>Pengguna</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.vouchers.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.vouchers.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:ticket" width="1rem" height="1rem" />
+                            <span>Voucher</span>
+                        </a>
+                    </div>
 
-                    <a
-                        href="{{ route('admin.banners.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.banners.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:image" width="1rem" height="1rem" />
-                        <span>Banner</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.vouchers.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.vouchers.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:ticket" width="1rem" height="1rem" />
-                        <span>Voucher</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.shipping-rates.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.shipping-rates.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:truck" width="1rem" height="1rem" />
-                        <span>Ongkir</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.store.edit') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.store.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:store" width="1rem" height="1rem" />
-                        <span>Toko</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.wilayah.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.wilayah.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:map-pinned" width="1rem" height="1rem" />
-                        <span>Wilayah</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.categories.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.categories.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:tags" width="1rem" height="1rem" />
-                        <span>Kategori</span>
-                    </a>
+                    <div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Pengiriman</div>
+                        <a
+                            href="{{ route('admin.store.edit') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.store.*', 'admin.store-bank-accounts.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:store" width="1rem" height="1rem" />
+                            <span>Toko</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.shipping-rates.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.shipping-rates.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:truck" width="1rem" height="1rem" />
+                            <span>Ongkir</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.wilayah.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.wilayah.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:map-pinned" width="1rem" height="1rem" />
+                            <span>Wilayah</span>
+                        </a>
+                    </div>
 
                     <div>
                         <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Integrasi GF</div>
@@ -180,29 +184,31 @@
                         </a>
                     </div>
 
-                    <a
-                        href="{{ route('admin.admins.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.admins.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:shield-user" width="1rem" height="1rem" />
-                        <span>Admin</span>
-                    </a>
-
-                    <a
-                        href="{{ route('admin.api-clients.index') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'flex items-center gap-2 px-2 py-1.5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
-                            'bg-teal-300/15 text-white' => request()->routeIs('admin.api-clients.*'),
-                        ])
-                    >
-                        <x-icon name="lucide:key-round" width="1rem" height="1rem" />
-                        <span>Klien API</span>
-                    </a>
+                    <div>
+                        <div class="mt-2 px-2 pt-1 pb-0.5 text-[0.68rem] font-semibold tracking-wide text-[#9bb5b3] uppercase">Sistem</div>
+                        <a
+                            href="{{ route('admin.admins.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.admins.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:shield-user" width="1rem" height="1rem" />
+                            <span>Admin</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.api-clients.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.api-clients.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:key-round" width="1rem" height="1rem" />
+                            <span>Klien API</span>
+                        </a>
+                    </div>
                 </nav>
 
                 <div class="flex items-center gap-2 border-t border-white/10 px-2 py-2.5">

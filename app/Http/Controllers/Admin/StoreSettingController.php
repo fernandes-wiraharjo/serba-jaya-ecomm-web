@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateStoreSettingRequest;
+use App\Models\StoreBankAccount;
 use App\Models\StoreSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Schema;
@@ -16,10 +17,13 @@ class StoreSettingController extends Controller
         $this->authorize('viewAny', StoreSetting::class);
 
         $ready = Schema::hasTable('store_settings');
+        $accountsReady = Schema::hasTable('store_bank_accounts');
 
         return view('admin.store.edit', [
             'ready' => $ready,
+            'accountsReady' => $accountsReady,
             'store' => $ready ? StoreSetting::current() : null,
+            'accounts' => $accountsReady ? StoreBankAccount::query()->ordered()->get() : collect(),
         ]);
     }
 

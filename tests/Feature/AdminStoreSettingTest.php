@@ -30,11 +30,12 @@ class AdminStoreSettingTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.store.edit'))
             ->assertOk()
-            ->assertSee('Alamat, titik lokasi, dan rekening toko dipakai untuk ongkir dan pembayaran.')
-            ->assertSee('Jl. Ahmad Yani, Pontianak');
+            ->assertSee('Alamat dan titik lokasi toko dipakai untuk ongkir.')
+            ->assertSee('Jl. Ahmad Yani, Pontianak')
+            ->assertSee('Belum ada rekening toko.');
     }
 
-    public function test_admin_can_save_store_location_and_bank_account(): void
+    public function test_admin_can_save_store_location(): void
     {
         $admin = Admin::factory()->create();
 
@@ -47,9 +48,6 @@ class AdminStoreSettingTest extends TestCase
         $this->assertSame('Jl. Ahmad Yani, Pontianak', $store->address);
         $this->assertSame('-0.0263300', $store->latitude);
         $this->assertSame('109.3425000', $store->longitude);
-        $this->assertSame('BCA', $store->bank_name);
-        $this->assertSame('1234567890', $store->bank_account_number);
-        $this->assertSame('Serba Jaya', $store->bank_account_name);
     }
 
     public function test_saving_store_settings_again_updates_the_same_row(): void
@@ -59,17 +57,15 @@ class AdminStoreSettingTest extends TestCase
 
         $this->actingAs($admin, 'admin')
             ->put(route('admin.store.update'), $this->payload([
-                'bank_name' => 'Mandiri',
-                'bank_account_number' => '987 654 321',
+                'address' => 'Jl. Gajah Mada, Pontianak',
             ]))
             ->assertRedirect(route('admin.store.edit'));
 
         $this->assertSame(1, StoreSetting::query()->count());
-        $this->assertSame('Mandiri', StoreSetting::query()->value('bank_name'));
-        $this->assertSame('987654321', StoreSetting::query()->value('bank_account_number'));
+        $this->assertSame('Jl. Gajah Mada, Pontianak', StoreSetting::query()->value('address'));
     }
 
-    public function test_store_settings_require_location_and_bank_account(): void
+    public function test_store_settings_require_location(): void
     {
         $admin = Admin::factory()->create();
 
@@ -81,9 +77,6 @@ class AdminStoreSettingTest extends TestCase
                 'address',
                 'latitude',
                 'longitude',
-                'bank_name',
-                'bank_account_number',
-                'bank_account_name',
             ]);
     }
 
@@ -111,9 +104,6 @@ class AdminStoreSettingTest extends TestCase
             'address' => 'Jl. Ahmad Yani, Pontianak',
             'latitude' => '-0.0263300',
             'longitude' => '109.3425000',
-            'bank_name' => 'BCA',
-            'bank_account_number' => '1234567890',
-            'bank_account_name' => 'Serba Jaya',
         ], $overrides);
     }
 }

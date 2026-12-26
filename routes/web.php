@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\GfImportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ShippingRateController;
+use App\Http\Controllers\Admin\StoreBankAccountController;
 use App\Http\Controllers\Admin\StoreSettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
@@ -48,6 +49,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('vouchers', VoucherController::class)->except(['show']);
         Route::get('store', [StoreSettingController::class, 'edit'])->name('store.edit');
         Route::put('store', [StoreSettingController::class, 'update'])->name('store.update');
+        Route::resource('store-bank-accounts', StoreBankAccountController::class)->except(['index', 'show']);
         Route::resource('shipping-rates', ShippingRateController::class)->except(['show']);
 
         Route::prefix('wilayah')->name('wilayah.')->group(function (): void {
