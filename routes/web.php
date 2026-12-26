@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GfImportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
+use App\Http\Controllers\Admin\ShippingRateController;
+use App\Http\Controllers\Admin\StoreSettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\WilayahController;
@@ -44,6 +46,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('banners/reorder', [BannerController::class, 'reorder'])->name('banners.reorder');
         Route::resource('banners', BannerController::class)->except(['show']);
         Route::resource('vouchers', VoucherController::class)->except(['show']);
+        Route::get('store', [StoreSettingController::class, 'edit'])->name('store.edit');
+        Route::put('store', [StoreSettingController::class, 'update'])->name('store.update');
+        Route::resource('shipping-rates', ShippingRateController::class)->except(['show']);
 
         Route::prefix('wilayah')->name('wilayah.')->group(function (): void {
             Route::get('/', [WilayahController::class, 'index'])->name('index');
