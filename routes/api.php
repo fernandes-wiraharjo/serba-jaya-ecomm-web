@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\EmailRegistrationController;
 use App\Http\Controllers\Api\ProductController;
@@ -18,6 +19,11 @@ Route::get('/server-time', [ServerTimeController::class, 'show'])->name('api.ser
 Route::prefix('products')->group(function (): void {
     Route::get('categories', [ProductController::class, 'categories'])->name('api.products.categories');
     Route::get('list', [ProductController::class, 'index'])->name('api.products.list');
+});
+
+Route::prefix('banners')->group(function (): void {
+    Route::get('/', [BannerController::class, 'index'])->name('api.banners.index');
+    Route::post('show', [BannerController::class, 'show'])->name('api.banners.show');
 });
 
 Route::prefix('auth')->group(function (): void {

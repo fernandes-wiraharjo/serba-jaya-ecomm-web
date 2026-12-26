@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\ApiClientController;
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GfImportController;
@@ -40,6 +41,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
         Route::resource('admins', AdminController::class)->except(['show']);
+        Route::post('banners/reorder', [BannerController::class, 'reorder'])->name('banners.reorder');
+        Route::resource('banners', BannerController::class)->except(['show']);
         Route::resource('vouchers', VoucherController::class)->except(['show']);
 
         Route::prefix('wilayah')->name('wilayah.')->group(function (): void {

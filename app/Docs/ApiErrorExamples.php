@@ -375,6 +375,19 @@ class ApiErrorExamples
                     ),
                 ]),
             ],
+            'banners.show' => $errors + [
+                404 => self::notFound(
+                    'Banner is missing or outside its dates',
+                    'The banner was not found.',
+                ),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing banner',
+                        'id',
+                        'The banner is required.',
+                    ),
+                ]),
+            ],
             'user.wilayah' => $errors + [
                 422 => self::validation('Validation error', [
                     'parent_invalid' => self::fieldExample(
