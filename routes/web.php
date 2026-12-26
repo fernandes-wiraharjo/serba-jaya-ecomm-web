@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\Admin\WilayahController;
 use App\Http\Controllers\Api\SocialAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('admins', AdminController::class)->except(['show']);
         Route::resource('vouchers', VoucherController::class)->except(['show']);
+
+        Route::prefix('wilayah')->name('wilayah.')->group(function (): void {
+            Route::get('/', [WilayahController::class, 'index'])->name('index');
+            Route::get('children', [WilayahController::class, 'children'])->name('children');
+            Route::get('search', [WilayahController::class, 'search'])->name('search');
+            Route::post('sync', [WilayahController::class, 'sync'])->name('sync');
+            Route::put('/', [WilayahController::class, 'update'])->name('update');
+        });
 
         Route::prefix('products')->name('products.')->group(function (): void {
             Route::get('/', [ProductController::class, 'index'])->name('index');
