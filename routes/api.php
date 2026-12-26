@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\EmailRegistrationController;
 use App\Http\Controllers\Api\ProductController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
 use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\VoucherController;
+use App\Http\Controllers\Api\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/server-time', [ServerTimeController::class, 'show'])->name('api.server-time');
@@ -50,6 +52,16 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
     });
 
     Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');
+
+    Route::get('wilayah', [WilayahController::class, 'index'])->name('api.user.wilayah');
+
+    Route::prefix('addresses')->group(function (): void {
+        Route::get('/', [AddressController::class, 'index'])->name('api.user.addresses');
+        Route::post('/', [AddressController::class, 'store'])->name('api.user.addresses.store');
+        Route::post('update', [AddressController::class, 'update'])->name('api.user.addresses.update');
+        Route::post('default', [AddressController::class, 'makeDefault'])->name('api.user.addresses.default');
+        Route::post('delete', [AddressController::class, 'destroy'])->name('api.user.addresses.delete');
+    });
 
     Route::prefix('referral')->group(function (): void {
         Route::get('show', [ReferralCodeController::class, 'show'])
