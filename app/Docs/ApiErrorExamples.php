@@ -297,6 +297,66 @@ class ApiErrorExamples
                     ),
                 ]),
             ],
+            'user.cart.shipping' => $errors + [
+                404 => self::notFound('Address was not found', ''),
+                422 => self::validation('Validation error', [
+                    'fulfillment_required' => self::fieldExample(
+                        'Missing fulfillment',
+                        'fulfillment',
+                        'The fulfillment is required.',
+                    ),
+                    'fulfillment_invalid' => self::fieldExample(
+                        'Fulfillment is not delivery or pickup',
+                        'fulfillment',
+                        'The selected fulfillment is invalid.',
+                    ),
+                    'shipping_method_required' => self::fieldExample(
+                        'Missing shipping method for delivery',
+                        'shipping_method',
+                        'The shipping method is required.',
+                    ),
+                    'address_required' => self::fieldExample(
+                        'No delivery address is available',
+                        'address_id',
+                        'The delivery address is required.',
+                    ),
+                    'address_pin_missing' => self::fieldExample(
+                        'Address has no map pin',
+                        'address_id',
+                        'The delivery address needs a map pin.',
+                    ),
+                    'out_of_range' => self::fieldExample(
+                        'Address is outside the ongkir ranges',
+                        'address_id',
+                        'This address is outside the delivery range.',
+                    ),
+                    'store_location_missing' => self::fieldExample(
+                        'Store location is not configured',
+                        'fulfillment',
+                        'The store location is not configured.',
+                    ),
+                    'schedule_required' => self::fieldExample(
+                        'Missing scheduled date or slot',
+                        'scheduled_on',
+                        'The delivery date is required.',
+                    ),
+                    'slot_full' => self::fieldExample(
+                        'Slot already has the maximum shipments',
+                        'shipping_slot_starts_at',
+                        'This shipping slot is full.',
+                    ),
+                    'store_closed' => self::fieldExample(
+                        'Selected delivery date is a closed day',
+                        'scheduled_on',
+                        'The store is closed on the selected delivery date.',
+                    ),
+                    'priority_closed' => self::fieldExample(
+                        'Priority delivery on a closed day',
+                        'shipping_method',
+                        'Priority delivery is unavailable because the store is closed today.',
+                    ),
+                ]),
+            ],
             'user.cart.voucher' => $errors + [
                 422 => self::validation('Validation error', [
                     'code_required' => self::fieldExample(

@@ -22,6 +22,11 @@ class CartFactory extends Factory
             'user_id' => User::factory(),
             'coupon_code' => null,
             'reward_points' => 0,
+            'fulfillment' => null,
+            'address_id' => null,
+            'shipping_method' => null,
+            'scheduled_on' => null,
+            'shipping_slot_starts_at' => null,
         ];
     }
 }

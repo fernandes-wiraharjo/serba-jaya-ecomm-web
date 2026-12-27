@@ -14,18 +14,23 @@ use Illuminate\Support\Facades\Schema;
 
 class CartSummary
 {
-    public function __construct(private VoucherApplicator $vouchers) {}
+    public function __construct(
+        private VoucherApplicator $vouchers,
+        private ShippingQuote $shipping,
+    ) {}
 
     /**
      * Build the signed-in buyer's cart, including live stock and checkout flags.
      *
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function forUser(User $user): array
     {
         $cart = $user->cart()->with($this->itemRelations())->first();
 
         if (! $cart instanceof Cart) {
+            $shipping = $this->shipping->forCart(null, $user);
+
             return [
                 'can_checkout' => false,
                 'coupon_code' => null,
@@ -34,6 +39,18 @@ class CartSummary
                 'reward_points_used' => 0,
                 'reward_discount' => 0,
                 'reward_points_balance' => (int) $user->reward_points,
+                'fulfillment' => $shipping['fulfillment'],
+                'address_id' => $shipping['address_id'],
+                'shipping_method' => $shipping['shipping_method'],
+                'scheduled_on' => $shipping['scheduled_on'],
+                'shipping_slot' => $shipping['shipping_slot'],
+                'distance_km' => $shipping['distance_km'],
+                'shipping_cost' => $shipping['shipping_cost'],
+                'shipping_ready' => $shipping['shipping_ready'],
+                'shipping_quotes' => $shipping['shipping_quotes'],
+                'shipping_unavailable_reason' => $shipping['shipping_unavailable_reason'],
+                'pickup' => $shipping['pickup'],
+                'priority_available' => $shipping['priority_available'],
                 'items' => [],
                 'item_counts' => 0,
                 'total' => 0,
@@ -44,7 +61,7 @@ class CartSummary
     }
 
     /**
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function fromCart(Cart $cart): array
     {
@@ -67,12 +84,29 @@ class CartSummary
             }
         }
 
+        $buyer = $cart->user;
+        $shipping = $buyer instanceof User
+            ? $this->shipping->forCart($cart, $buyer)
+            : $this->shipping->forCart($cart, $cart->user()->firstOrFail());
+
         $summary = [
             'can_checkout' => $canCheckout,
             'coupon_code' => $cart->coupon_code,
             'items' => $items,
             'item_counts' => $itemCounts,
             'total' => $total,
+            'fulfillment' => $shipping['fulfillment'],
+            'address_id' => $shipping['address_id'],
+            'shipping_method' => $shipping['shipping_method'],
+            'scheduled_on' => $shipping['scheduled_on'],
+            'shipping_slot' => $shipping['shipping_slot'],
+            'distance_km' => $shipping['distance_km'],
+            'shipping_cost' => $shipping['shipping_cost'],
+            'shipping_ready' => $shipping['shipping_ready'],
+            'shipping_quotes' => $shipping['shipping_quotes'],
+            'shipping_unavailable_reason' => $shipping['shipping_unavailable_reason'],
+            'pickup' => $shipping['pickup'],
+            'priority_available' => $shipping['priority_available'],
         ];
 
         $voucher = $this->vouchers->appliedVoucher($summary);
@@ -80,7 +114,7 @@ class CartSummary
         $summary['discount_applied_to'] = $voucher?->apply_to->value;
 
         $balance = (int) ($cart->user?->reward_points ?? 0);
-        $payable = max(0, $total - $summary['discount_amount']);
+        $payable = max(0, $total + $summary['shipping_cost'] - $summary['discount_amount']);
         $applied = $this->usablePoints($cart, $payable, $balance);
         $summary['reward_points_used'] = $applied;
         $summary['reward_discount'] = RewardPoints::discountAmount($applied);
@@ -188,12 +222,15 @@ class CartSummary
      */
     private function itemRelations(): array
     {
-        return [
+        $relations = [
             'user',
+            'address',
             'items.product' => function ($query): void {
                 $query->with($this->productRelations());
             },
         ];
+
+        return $relations;
     }
 
     /**

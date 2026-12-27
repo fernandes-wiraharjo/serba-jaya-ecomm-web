@@ -157,6 +157,17 @@
                             <span>Ongkir</span>
                         </a>
                         <a
+                            href="{{ route('admin.shipping-slots.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.shipping-slots.*', 'admin.shipping-closed-dates.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:calendar-clock" width="1rem" height="1rem" />
+                            <span>Jadwal</span>
+                        </a>
+                        <a
                             href="{{ route('admin.wilayah.index') }}"
                             @click="sidebarOpen = false"
                             @class([

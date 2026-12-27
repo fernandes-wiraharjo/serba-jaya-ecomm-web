@@ -21,7 +21,7 @@ class VoucherApplicator
     /**
      * Vouchers the signed-in buyer can see in the cart picker.
      *
-     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int}  $summary
+     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int, shipping_cost?: int}  $summary
      * @return list<array<string, mixed>>
      */
     public function listForCart(array $summary): array
@@ -73,14 +73,23 @@ class VoucherApplicator
     }
 
     /**
-     * @param  array{items: list<array<string, mixed>>, total: int}  $summary
+     * @param  array{items: list<array<string, mixed>>, total: int, shipping_cost?: int}  $summary
      */
     public function isEligible(Voucher $voucher, array $summary): bool
     {
+        $shippingCost = $this->shippingCost($summary);
         $eligibleBase = $this->eligibleBase($voucher, $summary, $this->groupIdsByProductId($summary['items']));
         $minimumBase = $this->minimumBase($voucher, $summary, $eligibleBase);
 
         if ($voucher->min_purchase !== null && $minimumBase < $voucher->min_purchase) {
+            return false;
+        }
+
+        if ($voucher->min_shipping_cost !== null && $shippingCost < $voucher->min_shipping_cost) {
+            return false;
+        }
+
+        if ($voucher->apply_to === VoucherApplyTo::Shipping && $shippingCost < 1) {
             return false;
         }
 
@@ -92,19 +101,15 @@ class VoucherApplicator
     }
 
     /**
-     * Product discount for the applied voucher. Shipping is not on the cart yet, so a shipping voucher stores 0.
+     * Discount for the applied voucher. A cart voucher can cover merchandise and ongkir. A shipping voucher covers ongkir only.
      *
-     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int}  $summary
+     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int, shipping_cost?: int}  $summary
      */
     public function discountAmount(array $summary, ?Voucher $voucher = null): int
     {
         $voucher ??= $this->appliedVoucher($summary);
 
         if (! $voucher instanceof Voucher || ! $this->isEligible($voucher, $summary)) {
-            return 0;
-        }
-
-        if ($voucher->apply_to === VoucherApplyTo::Shipping) {
             return 0;
         }
 
@@ -121,7 +126,7 @@ class VoucherApplicator
     }
 
     /**
-     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int}  $summary
+     * @param  array{coupon_code: string|null, items: list<array<string, mixed>>, total: int, shipping_cost?: int}  $summary
      * @return array<string, mixed>
      */
     private function listItem(Voucher $voucher, array $summary): array
@@ -144,13 +149,15 @@ class VoucherApplicator
     }
 
     /**
-     * @param  array{items: list<array<string, mixed>>, total: int}  $summary
+     * @param  array{items: list<array<string, mixed>>, total: int, shipping_cost?: int}  $summary
      * @param  array<int, int>  $groupIds
      */
     private function eligibleBase(Voucher $voucher, array $summary, array $groupIds): int
     {
         return match ($voucher->apply_to) {
-            VoucherApplyTo::Cart, VoucherApplyTo::Products, VoucherApplyTo::Shipping => $summary['total'],
+            VoucherApplyTo::Cart => $summary['total'] + $this->shippingCost($summary),
+            VoucherApplyTo::Products => $summary['total'],
+            VoucherApplyTo::Shipping => $this->shippingCost($summary),
             VoucherApplyTo::Items => $this->sumLines(
                 $summary['items'],
                 fn (array $item): bool => $voucher->products->contains('id', $item['product_id']),
@@ -209,5 +216,13 @@ class VoucherApplicator
             ->pluck('group_id', 'id')
             ->map(fn (mixed $groupId): int => (int) $groupId)
             ->all();
+    }
+
+    /**
+     * @param  array{shipping_cost?: int}  $summary
+     */
+    private function shippingCost(array $summary): int
+    {
+        return max(0, (int) ($summary['shipping_cost'] ?? 0));
     }
 }

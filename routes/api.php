@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReferralCodeController;
 use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
+use App\Http\Controllers\Api\ShippingSlotController;
 use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\WilayahController;
@@ -55,6 +56,8 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::post('voucher/remove', [CartController::class, 'removeVoucher'])->name('api.user.cart.voucher.remove');
         Route::post('points', [CartController::class, 'applyPoints'])->name('api.user.cart.points');
         Route::post('points/remove', [CartController::class, 'removePoints'])->name('api.user.cart.points.remove');
+        Route::post('shipping', [CartController::class, 'shipping'])->name('api.user.cart.shipping');
+        Route::get('shipping/slots', [ShippingSlotController::class, 'index'])->name('api.user.cart.shipping.slots');
     });
 
     Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');

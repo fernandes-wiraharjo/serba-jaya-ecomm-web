@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\CartFulfillment;
+use App\Enums\ShippingMethod;
 use App\Http\Requests\Api\AddCartItemRequest;
 use App\Http\Requests\Api\ApplyCartPointsRequest;
 use App\Http\Requests\Api\ApplyCartVoucherRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
 use App\Http\Requests\Api\UpdateCartItemNoteRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
+use App\Http\Requests\Api\UpdateCartShippingRequest;
 use App\Http\Responses\ApiResponse;
+use App\Models\Address;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\GfProduct;
@@ -16,6 +20,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Support\CartSummary;
 use App\Support\RewardPoints;
+use App\Support\ShippingQuote;
 use App\Support\VoucherApplicator;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -29,6 +34,7 @@ class CartController extends ApiController
     public function __construct(
         private CartSummary $cartSummary,
         private VoucherApplicator $vouchers,
+        private ShippingQuote $shipping,
     ) {}
 
     /**
@@ -36,7 +42,7 @@ class CartController extends ApiController
      *
      * Requires the Sanctum bearer token and the API signature headers.
      * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
-     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout.
+     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `shipping_cost` is the selected ongkir, or 0 for store pickup. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout. Delivery uses the straight-line distance from the address pin to the store pin. When `address_id` is omitted, the default address is used. `shipping_ready` is true when pickup is selected or when delivery has a matching ongkir rate and a shipping method. Scheduled delivery also needs `scheduled_on` and `shipping_slot`. `priority_available` is false when today is a closed day.
      */
     public function show(Request $request): JsonResponse
     {
@@ -202,7 +208,7 @@ class CartController extends ApiController
     /**
      * Apply a voucher to the signed-in buyer's cart.
      *
-     * The voucher must be in the current list and eligible for this cart. Applying another voucher replaces the previous one. Shipping is not on the cart yet, so a shipping voucher is stored with `discount_amount` 0.
+     * The voucher must be in the current list and eligible for this cart. Applying another voucher replaces the previous one. A shipping voucher needs a selected ongkir greater than 0. A cart voucher can cover merchandise and ongkir.
      */
     public function applyVoucher(ApplyCartVoucherRequest $request): JsonResponse
     {
@@ -297,13 +303,87 @@ class CartController extends ApiController
                 ]));
             }
 
-            if (RewardPoints::discountAmount($points) > max(0, $summary['total'] - $summary['discount_amount'])) {
+            if (RewardPoints::discountAmount($points) > max(0, $summary['total'] + $summary['shipping_cost'] - $summary['discount_amount'])) {
                 throw new HttpResponseException(ApiResponse::error('Reward points cannot exceed the cart total.', 422, [
                     'points' => ['Reward points cannot exceed the cart total.'],
                 ]));
             }
 
             $cart->update(['reward_points' => $points]);
+
+            return $cart->refresh();
+        });
+
+        return $this->success(
+            data: $this->payload($this->cartSummary->fromCart($cart)),
+            message: 'Cart updated.',
+        );
+    }
+
+    /**
+     * Choose delivery or store pickup for the signed-in buyer's cart.
+     *
+     * Send `fulfillment` as `delivery` or `pickup`. Delivery also needs `shipping_method` as `priority` or `scheduled`. Scheduled delivery also needs `scheduled_on` and `shipping_slot_starts_at` as `HH:MM`. A full slot stays listed by the slots endpoint with `available` false and cannot be saved. A closed day stays listed with every slot `available` false and cannot be saved. Priority delivery cannot be saved when today is closed. `address_id` is optional and falls back to the default address. Pickup sets ongkir to 0. Delivery quotes the matching kilometer range from the straight-line distance between the address pin and the store pin.
+     */
+    public function shipping(UpdateCartShippingRequest $request): JsonResponse
+    {
+        $buyer = $this->buyer($request);
+        $fulfillment = CartFulfillment::from((string) $request->validated('fulfillment'));
+        $addressId = $request->validated('address_id');
+        $method = $request->validated('shipping_method');
+        $scheduledOn = $request->validated('scheduled_on');
+        $slotStartsAt = $request->validated('shipping_slot_starts_at');
+
+        if (is_string($addressId) && $addressId !== '') {
+            $owned = Address::query()
+                ->where('user_id', $buyer->id)
+                ->whereKey($addressId)
+                ->exists();
+
+            if (! $owned) {
+                abort(404);
+            }
+        } else {
+            $addressId = null;
+        }
+
+        $cart = DB::transaction(function () use ($buyer, $fulfillment, $addressId, $method, $scheduledOn, $slotStartsAt): Cart {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $buyer->id]);
+            $cart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
+            $cart->load($this->lockedRelations());
+
+            $isScheduled = $fulfillment === CartFulfillment::Delivery
+                && $method === ShippingMethod::Scheduled->value;
+
+            $cart->fill([
+                'fulfillment' => $fulfillment,
+                'address_id' => $fulfillment === CartFulfillment::Delivery ? $addressId : $cart->address_id,
+                'shipping_method' => $fulfillment === CartFulfillment::Delivery
+                    ? ShippingMethod::from((string) $method)
+                    : null,
+                'scheduled_on' => $isScheduled ? $scheduledOn : null,
+                'shipping_slot_starts_at' => $isScheduled && is_string($slotStartsAt) ? $slotStartsAt.':00' : null,
+            ]);
+
+            $quote = $this->shipping->forCart($cart, $buyer);
+
+            if (! $quote['shipping_ready']) {
+                throw new HttpResponseException(ApiResponse::error(
+                    $this->shippingMessage($quote['shipping_unavailable_reason']),
+                    422,
+                    [
+                        $this->shippingErrorField($quote['shipping_unavailable_reason']) => [
+                            $this->shippingMessage($quote['shipping_unavailable_reason']),
+                        ],
+                    ],
+                ));
+            }
+
+            if ($fulfillment === CartFulfillment::Delivery) {
+                $cart->address_id = $quote['address_id'];
+            }
+
+            $cart->save();
 
             return $cart->refresh();
         });
@@ -392,7 +472,7 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
@@ -426,6 +506,80 @@ class CartController extends ApiController
              * @example 25
              */
             'reward_points_balance' => $summary['reward_points_balance'],
+            /**
+             * @example delivery
+             */
+            'fulfillment' => $summary['fulfillment'],
+            /**
+             * @example 01k3exampleaddress00000001
+             */
+            'address_id' => $summary['address_id'],
+            /**
+             * @example priority
+             */
+            'shipping_method' => $summary['shipping_method'],
+            /**
+             * @example 2026-12-27
+             */
+            'scheduled_on' => $summary['scheduled_on'],
+            'shipping_slot' => $summary['shipping_slot'] === null ? null : [
+                /**
+                 * @example "10:00"
+                 */
+                'starts_at' => $summary['shipping_slot']['starts_at'],
+                /**
+                 * @example "11:00"
+                 */
+                'ends_at' => $summary['shipping_slot']['ends_at'],
+                /**
+                 * @example "10.00–11.00"
+                 */
+                'label' => $summary['shipping_slot']['label'],
+            ],
+            /**
+             * @example 1.25
+             */
+            'distance_km' => $summary['distance_km'],
+            /**
+             * @example 15000
+             */
+            'shipping_cost' => $summary['shipping_cost'],
+            /**
+             * @example true
+             */
+            'shipping_ready' => $summary['shipping_ready'],
+            'shipping_quotes' => [
+                /**
+                 * @example 15000
+                 */
+                'priority' => $summary['shipping_quotes']['priority'],
+                /**
+                 * @example 10000
+                 */
+                'scheduled' => $summary['shipping_quotes']['scheduled'],
+            ],
+            /**
+             * @example null
+             */
+            'shipping_unavailable_reason' => $summary['shipping_unavailable_reason'],
+            /**
+             * @example true
+             */
+            'priority_available' => $summary['priority_available'],
+            'pickup' => [
+                /**
+                 * @example "Jl. Ahmad Yani, Pontianak"
+                 */
+                'address' => $summary['pickup']['address'],
+                /**
+                 * @example -0.02633
+                 */
+                'latitude' => $summary['pickup']['latitude'],
+                /**
+                 * @example 109.3425
+                 */
+                'longitude' => $summary['pickup']['longitude'],
+            ],
             'items' => array_map(fn (array $item): array => [
                 /**
                  * @example 01gd4d3tgrrfqeda94gdbtdk5c
@@ -496,11 +650,45 @@ class CartController extends ApiController
      */
     private function lockedRelations(): array
     {
-        return [
+        $relations = [
             'user',
+            'address',
             'items.product' => function ($query): void {
                 $query->with($this->cartSummary->productRelations());
             },
         ];
+
+        return $relations;
+    }
+
+    private function shippingMessage(?string $reason): string
+    {
+        return match ($reason) {
+            'store_location_missing' => 'The store location is not configured.',
+            'address_required' => 'The delivery address is required.',
+            'address_coordinates_missing' => 'The delivery address needs a map pin.',
+            'out_of_range' => 'This address is outside the delivery range.',
+            'shipping_method_required' => 'The shipping method is required.',
+            'schedule_required' => 'The delivery date and shipping slot are required.',
+            'schedule_date_invalid' => 'The selected delivery date is invalid.',
+            'slot_inactive' => 'The selected shipping slot is invalid.',
+            'slot_started' => 'This shipping slot has already started.',
+            'slot_full' => 'This shipping slot is full.',
+            'store_closed' => 'The store is closed on the selected delivery date.',
+            'priority_closed' => 'Priority delivery is unavailable because the store is closed today.',
+            default => 'Shipping is not available for this cart.',
+        };
+    }
+
+    private function shippingErrorField(?string $reason): string
+    {
+        return match ($reason) {
+            'address_required', 'address_coordinates_missing', 'out_of_range' => 'address_id',
+            'shipping_method_required' => 'shipping_method',
+            'schedule_required', 'schedule_date_invalid', 'store_closed' => 'scheduled_on',
+            'priority_closed' => 'shipping_method',
+            'slot_inactive', 'slot_started', 'slot_full' => 'shipping_slot_starts_at',
+            default => 'fulfillment',
+        };
     }
 }

@@ -20,6 +20,10 @@ class ApiErrorExamplesTest extends TestCase
         $response->assertJsonPath('paths./user/addresses.post.responses.422.content.application/json.examples.village_inactive.value.errors.village_kode.0', 'This village is outside the delivery area.');
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.422.content.application/json.examples.voucher_invalid.value.message', 'The selected voucher is invalid.');
         $response->assertJsonPath('paths./user/cart/voucher.post.responses.422.content.application/json.examples.cart_requirements.value.message', 'This voucher does not meet the cart requirements.');
+        $response->assertJsonPath('paths./user/cart/shipping.post.responses.422.content.application/json.examples.fulfillment_required.value.errors.fulfillment.0', 'The fulfillment is required.');
+        $response->assertJsonPath('paths./user/cart/shipping.post.responses.422.content.application/json.examples.out_of_range.value.errors.address_id.0', 'This address is outside the delivery range.');
+        $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.shipping_cost.examples.0', 15000);
+        $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.fulfillment.examples.0', 'delivery');
         $response->assertJsonMissingPath('paths./user/cart/voucher.post.responses.403');
         $response->assertJsonPath('paths./user/referral/show.get.responses.403.content.application/json.examples.not_marketing.value.message', 'Only marketing users can access this.');
         $response->assertJsonPath('paths./user/referral/commission.get.responses.403.content.application/json.examples.not_marketing.value.message', 'Only marketing users can access this.');
