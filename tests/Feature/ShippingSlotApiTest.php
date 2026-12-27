@@ -8,6 +8,7 @@ use App\Models\ShippingClosedDate;
 use App\Models\ShippingRate;
 use App\Models\ShippingSetting;
 use App\Models\StoreSetting;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -98,6 +99,25 @@ class ShippingSlotApiTest extends TestCase
         Cart::factory()->create([
             'scheduled_on' => '2026-12-27',
             'shipping_slot_starts_at' => '10:00:00',
+        ]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('GET', route('api.user.cart.shipping.slots'))
+            ->assertOk()
+            ->assertJsonPath('data.days.1.slots.2.starts_at', '10:00')
+            ->assertJsonPath('data.days.1.slots.2.booked', 1)
+            ->assertJsonPath('data.days.1.slots.2.remaining', 0)
+            ->assertJsonPath('data.days.1.slots.2.available', false);
+    }
+
+    public function test_a_shipped_order_still_occupies_its_delivery_slot(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        ShippingSetting::factory()->create(['slot_capacity' => 1]);
+        Transaction::factory()->shipped()->create([
+            'scheduled_on' => '2026-12-27',
+            'shipping_slot_starts_at' => '10:00:00',
+            'shipping_method' => 'scheduled',
         ]);
         Sanctum::actingAs(User::factory()->create());
 

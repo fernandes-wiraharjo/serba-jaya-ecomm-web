@@ -8,4 +8,6 @@ enum TransactionStatus: string
     case PendingConfirmation = 'pending_confirmation';
     case PaymentRejected = 'payment_rejected';
     case PaymentConfirmed = 'payment_confirmed';
+    case Shipped = 'shipped';
+    case ReadyForPickup = 'ready_for_pickup';
 }

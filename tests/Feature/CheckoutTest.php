@@ -119,9 +119,9 @@ class CheckoutTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Checkout created.')
             ->assertJsonPath('data.id', 'SJ-20261226-0001')
-            ->assertJsonPath('data.created_at', '2026-12-26T03:00:00.000000Z')
+            ->assertJsonPath('data.created_at', '2026-12-26T10:00:00+07:00')
             ->assertJsonPath('data.payable_amount', 89400)
-            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T04:00:00.000000Z')
+            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T11:00:00+07:00')
             ->assertJsonPath('data.bank_accounts.0.bank_name', 'BCA')
             ->assertJsonPath('data.bank_accounts.0.account_number', '1234567890')
             ->assertJsonPath('data.bank_accounts.0.account_name', 'Serba Jaya')
@@ -159,6 +159,7 @@ class CheckoutTest extends TestCase
             'payable_amount' => 89400,
             'shipping_cost' => 15000,
             'shipping_address' => 'Jl. Melati No. 12, 78121',
+            'payment_deadline_at' => '2026-12-26 04:00:00',
         ]);
         $this->assertDatabaseCount('cart_items', 0);
         $this->assertDatabaseHas('carts', [
@@ -190,7 +191,7 @@ class CheckoutTest extends TestCase
         $this->checkout($buyer)
             ->assertOk()
             ->assertJsonPath('data.payable_amount', 84400)
-            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T03:00:00.000000Z');
+            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T10:00:00+07:00');
 
         $this->assertDatabaseHas('transactions', [
             'user_id' => $buyer->id,
@@ -221,7 +222,7 @@ class CheckoutTest extends TestCase
 
         $this->checkout($buyer)
             ->assertOk()
-            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T04:00:00.000000Z');
+            ->assertJsonPath('data.payment_deadline_at', '2026-12-26T11:00:00+07:00');
     }
 
     public function test_checkout_keeps_the_quoted_ongkir_after_the_buyer_moves_the_address_farther_away(): void

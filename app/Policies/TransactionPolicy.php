@@ -30,4 +30,12 @@ class TransactionPolicy
     {
         return true;
     }
+
+    /**
+     * Determine whether an admin can send this order or mark it ready for pickup.
+     */
+    public function ship(Admin $admin, Transaction $transaction): bool
+    {
+        return true;
+    }
 }

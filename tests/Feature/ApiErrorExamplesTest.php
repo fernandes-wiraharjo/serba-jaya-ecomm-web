@@ -30,7 +30,7 @@ class ApiErrorExamplesTest extends TestCase
         $response->assertJsonPath('paths./user/cart/checkout.post.requestBody.content.application/json.examples.cart.value.id', '01k3examplecart00000000001');
         $response->assertJsonPath('paths./user/cart/checkout.post.responses.422.content.application/json.examples.id_required.value.errors.id.0', 'The cart is required.');
         $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.examples.priority.value.data.id', '01k3examplecart00000000001');
-        $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.created_at', '2026-12-27T03:00:00.000000Z');
+        $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.created_at', '2026-12-27T10:00:00+07:00');
         $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.payable_amount', 89400);
         $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.bank_accounts.0.bank_name', 'BCA');
         $response->assertJsonMissingPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.items');
@@ -46,6 +46,9 @@ class ApiErrorExamplesTest extends TestCase
         $response->assertJsonPath('paths./user/transactions/payment-proof.post.responses.200.content.application/json.examples.uploaded.value.data.status', 'pending_confirmation');
         $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.payment_proof_url', null);
         $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.payment_rejection_reason', null);
+        $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.created_at', '2026-12-27T10:00:00+07:00');
+        $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.courier_name', null);
+        $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.courier_phone', null);
         $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.id', 'SJ-20261227-0001');
         $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.shipping_cost.examples.0', 10000);
         $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.fulfillment.examples.0', 'delivery');

@@ -90,7 +90,8 @@ class AdminTransactionTest extends TestCase
             ->assertSee('Rp 89.400')
             ->assertSee('Kembali ke transaksi')
             ->assertSee('lg:grid-cols-2', false)
-            ->assertDontSee('Batas bayar pesanan ini sudah lewat.');
+            ->assertDontSee('Batas bayar pesanan ini sudah lewat.')
+            ->assertDontSee('Kirim pesanan');
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.transactions.show', (string) $transaction->id))
@@ -129,6 +130,24 @@ class AdminTransactionTest extends TestCase
             ->assertSee('Menunggu pembayaran pembeli')
             ->assertSee('Sedang berjalan')
             ->assertSee('Batas bayar pesanan ini sudah lewat.');
+    }
+
+    public function test_admin_sees_the_payment_deadline_in_jakarta_time(): void
+    {
+        $this->travelTo('2026-12-27 09:11:10');
+
+        $admin = Admin::factory()->create();
+        $transaction = Transaction::factory()->create([
+            'order_number' => 'SJ-20261227-0005',
+            'payment_deadline_at' => '2026-12-27 10:32:33',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.transactions.show', $transaction))
+            ->assertOk()
+            ->assertSee('27 Des 2026, 16.11')
+            ->assertSee('27 Des 2026, 17.32')
+            ->assertDontSee('28 Des 2026, 00.32');
     }
 
     public function test_admin_sees_the_uploaded_payment_proof(): void

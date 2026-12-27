@@ -32,6 +32,8 @@ class TransactionFactory extends Factory
             'recipient_phone' => '6281234567890',
             'shipping_address' => 'Jl. Melati No. 12',
             'courier_note' => null,
+            'courier_name' => null,
+            'courier_phone' => null,
             'latitude' => -0.0263300,
             'longitude' => 109.3425000,
             'pickup_address' => 'Jl. Ahmad Yani, Pontianak',
@@ -82,5 +84,23 @@ class TransactionFactory extends Factory
                 'payment_proof_path' => 'images/payment-proofs/'.$transaction->id.'/proof.webp',
             ]);
         });
+    }
+
+    public function shipped(): static
+    {
+        return $this->paymentConfirmed()->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::Shipped,
+            'courier_name' => 'Budi Kurir',
+            'courier_phone' => '6281234567890',
+        ]);
+    }
+
+    public function readyForPickup(): static
+    {
+        return $this->paymentConfirmed()->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::ReadyForPickup,
+            'fulfillment' => CartFulfillment::Pickup,
+            'shipping_method' => null,
+        ]);
     }
 }

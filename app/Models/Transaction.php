@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Schema;
     'recipient_phone',
     'shipping_address',
     'courier_note',
+    'courier_name',
+    'courier_phone',
     'latitude',
     'longitude',
     'pickup_address',

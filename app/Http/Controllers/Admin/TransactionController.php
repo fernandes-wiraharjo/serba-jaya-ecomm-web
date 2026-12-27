@@ -9,9 +9,11 @@ use App\Enums\ShippingMethod;
 use App\Enums\TransactionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejectTransactionPaymentRequest;
+use App\Http\Requests\Admin\ShipTransactionRequest;
 use App\Models\Admin;
 use App\Models\Transaction;
 use App\Support\PaymentConfirmation;
+use App\Support\TransactionFulfillment;
 use App\Support\TransactionProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,6 +84,16 @@ class TransactionController extends Controller
             'canConfirmPayment' => Schema::hasTable('transaction_payment_confirmations')
                 && $transaction->status === TransactionStatus::PendingConfirmation
                 && filled($paymentProofUrl),
+            'canShipOrder' => $transaction->status === TransactionStatus::PaymentConfirmed
+                && (
+                    $transaction->fulfillment === CartFulfillment::Pickup
+                    || (
+                        Schema::hasColumn('transactions', 'courier_name')
+                        && Schema::hasColumn('transactions', 'courier_phone')
+                    )
+                ),
+            'courierReady' => Schema::hasColumn('transactions', 'courier_name')
+                && Schema::hasColumn('transactions', 'courier_phone'),
             'confirmationReady' => Schema::hasTable('transaction_payment_confirmations'),
             'rejectionReasonOptions' => PaymentRejectionReason::cases(),
             'fulfillmentLabel' => $transaction->fulfillment === CartFulfillment::Pickup ? 'Ambil di toko' : 'Diantar',
@@ -162,6 +174,43 @@ class TransactionController extends Controller
             ->with('success', $success);
     }
 
+    /**
+     * Send a paid delivery order, or mark a pickup order ready.
+     */
+    public function ship(ShipTransactionRequest $request, string $transaction, TransactionFulfillment $fulfillment): RedirectResponse
+    {
+        $transaction = $this->transaction($transaction);
+
+        $this->authorize('ship', $transaction);
+
+        if ($transaction->fulfillment === CartFulfillment::Delivery && ! Schema::hasColumn('transactions', 'courier_name')) {
+            return redirect()
+                ->route('admin.transactions.show', $transaction)
+                ->with('error', 'Jalankan migrasi kurir sebelum mengirim pesanan.');
+        }
+
+        $courierName = $transaction->fulfillment === CartFulfillment::Delivery
+            ? (string) $request->validated('courier_name')
+            : null;
+        $courierPhone = $transaction->fulfillment === CartFulfillment::Delivery
+            ? (string) $request->validated('courier_phone')
+            : null;
+
+        if (! $fulfillment->ship($transaction, $courierName, $courierPhone)) {
+            return redirect()
+                ->route('admin.transactions.show', $transaction)
+                ->with('error', 'Pesanan ini belum siap dikirim.');
+        }
+
+        $success = $transaction->fulfillment === CartFulfillment::Pickup
+            ? 'Pesanan ditandai siap diambil.'
+            : 'Pesanan dikirim.';
+
+        return redirect()
+            ->route('admin.transactions.show', $transaction)
+            ->with('success', $success);
+    }
+
     private function transaction(string $orderNumber): Transaction
     {
         if (! Schema::hasTable('transactions')) {
@@ -177,7 +226,9 @@ class TransactionController extends Controller
             TransactionStatus::PendingPayment => 'Menunggu pembayaran',
             TransactionStatus::PendingConfirmation => 'Menunggu konfirmasi',
             TransactionStatus::PaymentRejected => 'Ditolak',
-            TransactionStatus::PaymentConfirmed => 'Pembayaran dikonfirmasi',
+            TransactionStatus::PaymentConfirmed,
+            TransactionStatus::Shipped,
+            TransactionStatus::ReadyForPickup => 'Pembayaran dikonfirmasi',
         };
     }
 
@@ -187,7 +238,9 @@ class TransactionController extends Controller
             TransactionStatus::PendingPayment => 'amber',
             TransactionStatus::PendingConfirmation => 'sky',
             TransactionStatus::PaymentRejected => 'red',
-            TransactionStatus::PaymentConfirmed => 'emerald',
+            TransactionStatus::PaymentConfirmed,
+            TransactionStatus::Shipped,
+            TransactionStatus::ReadyForPickup => 'emerald',
         };
     }
 
@@ -201,6 +254,8 @@ class TransactionController extends Controller
             TransactionStatus::PendingConfirmation,
             TransactionStatus::PaymentRejected,
             TransactionStatus::PaymentConfirmed => 'Belum diproses',
+            TransactionStatus::Shipped => 'Dikirim',
+            TransactionStatus::ReadyForPickup => 'Siap diambil',
         };
     }
 
@@ -211,6 +266,8 @@ class TransactionController extends Controller
             TransactionStatus::PendingConfirmation,
             TransactionStatus::PaymentRejected,
             TransactionStatus::PaymentConfirmed => 'slate',
+            TransactionStatus::Shipped,
+            TransactionStatus::ReadyForPickup => 'teal',
         };
     }
 }

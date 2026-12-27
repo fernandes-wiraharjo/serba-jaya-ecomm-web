@@ -16,7 +16,87 @@
     <x-admin.order-steps :steps="$progressSteps" :deadline-passed="$paymentDeadlinePassed" />
 
     <div class="grid items-start gap-4 lg:grid-cols-2">
-        <section class="border border-slate-200 bg-white">
+        <div class="flex flex-col gap-4">
+            @if ($canShipOrder || ($transaction->fulfillment->value === 'delivery' && $transaction->status->value === 'payment_confirmed' && ! $courierReady))
+                <section class="border border-amber-400 bg-white shadow-lg shadow-amber-400/50">
+                    <div class="border-b border-amber-300 bg-amber-50 px-4 py-3">
+                        <h2 class="text-sm font-semibold text-amber-950">
+                            {{ $transaction->fulfillment->value === 'pickup' ? 'Siap diambil' : 'Kirim pesanan' }}
+                        </h2>
+                    </div>
+                    <div class="p-4">
+                        @if ($transaction->fulfillment->value === 'delivery' && ! $courierReady)
+                            <p class="text-sm text-amber-800">Jalankan migrasi kurir sebelum mengirim pesanan.</p>
+                        @elseif ($transaction->fulfillment->value === 'pickup')
+                            <p class="mb-3 text-sm text-slate-500">Tandai pesanan ini siap diambil pembeli di toko.</p>
+                            <form
+                                method="POST"
+                                action="{{ route('admin.transactions.ship', $transaction) }}"
+                                data-confirm
+                                data-confirm-icon="question"
+                                data-confirm-title="Tandai siap diambil?"
+                                data-confirm-text="Pembeli dapat mengambil pesanan ini di toko."
+                                data-confirm-button="Ya, tandai siap"
+                                data-confirm-cancel="Batal"
+                            >
+                                @csrf
+                                <x-admin.button type="submit" icon="lucide:package-check">
+                                    Tandai siap diambil
+                                </x-admin.button>
+                            </form>
+                        @else
+                            <p class="mb-3 text-sm text-slate-500">Isi nama dan nomor HP kurir, termasuk kurir toko, Gojek, atau Grab.</p>
+                            <form
+                                method="POST"
+                                action="{{ route('admin.transactions.ship', $transaction) }}"
+                                data-confirm
+                                data-confirm-icon="question"
+                                data-confirm-title="Kirim pesanan ini?"
+                                data-confirm-text="Pesanan akan ditandai dikirim dengan data kurir ini."
+                                data-confirm-button="Ya, kirim"
+                                data-confirm-cancel="Batal"
+                            >
+                                @csrf
+                                <label for="courier_name" class="mb-1 block text-[0.8125rem] font-medium">Nama kurir</label>
+                                <input
+                                    id="courier_name"
+                                    class="h-[2.125rem] w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+                                    type="text"
+                                    name="courier_name"
+                                    value="{{ old('courier_name') }}"
+                                    maxlength="100"
+                                    required
+                                >
+                                @error('courier_name')
+                                    <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                @enderror
+
+                                <label for="courier_phone" class="mb-1 mt-3 block text-[0.8125rem] font-medium">Nomor HP kurir</label>
+                                <input
+                                    id="courier_phone"
+                                    class="h-[2.125rem] w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+                                    type="tel"
+                                    name="courier_phone"
+                                    value="{{ old('courier_phone') }}"
+                                    maxlength="20"
+                                    required
+                                >
+                                @error('courier_phone')
+                                    <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                @enderror
+
+                                <div class="mt-3">
+                                    <x-admin.button type="submit" icon="lucide:truck">
+                                        Kirim pesanan
+                                    </x-admin.button>
+                                </div>
+                            </form>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
+            <section class="border border-slate-200 bg-white">
             <div class="border-b border-slate-200 px-4 py-3">
                 <h2 class="text-sm font-semibold">Informasi pembeli</h2>
             </div>
@@ -31,8 +111,12 @@
                     </dd>
 
                     <dt>Pengiriman</dt>
-                    <dd>
+                    <dd class="flex flex-wrap items-center gap-2">
                         <x-admin.status-badge :tone="$deliveryStatusTone">{{ $deliveryStatusLabel }}</x-admin.status-badge>
+                        @if ($courierReady && filled($transaction->courier_name))
+                            <span>{{ $transaction->courier_name }}</span>
+                            <span>{{ $transaction->courier_phone ?? '—' }}</span>
+                        @endif
                     </dd>
 
                     <dt>Dibuat</dt>
@@ -68,7 +152,8 @@
                     <dd>{{ $transaction->courier_note ?? '—' }}</dd>
                 </dl>
             </div>
-        </section>
+            </section>
+        </div>
 
         <div class="flex flex-col gap-4">
             <section class="border border-slate-200 bg-white">

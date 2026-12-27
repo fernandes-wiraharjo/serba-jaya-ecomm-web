@@ -87,6 +87,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
         Route::post('transactions/{transaction}/approve', [TransactionController::class, 'approve'])->name('transactions.approve');
         Route::post('transactions/{transaction}/reject', [TransactionController::class, 'reject'])->name('transactions.reject');
+        Route::post('transactions/{transaction}/ship', [TransactionController::class, 'ship'])->name('transactions.ship');
         Route::post('users/{user}/upgrade', [UserController::class, 'upgrade'])->name('users.upgrade');
 
         Route::post('api-clients/{api_client}/regenerate', [ApiClientController::class, 'regenerate'])

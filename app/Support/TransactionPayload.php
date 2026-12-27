@@ -6,6 +6,9 @@ use App\Enums\ShippingMethod;
 use App\Models\StoreBankAccount;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Support\Facades\Schema;
 
 class TransactionPayload
 {
@@ -30,13 +33,13 @@ class TransactionPayload
              */
             'status' => $transaction->status->value,
             /**
-             * @example "2026-12-27T03:00:00.000000Z"
+             * @example "2026-12-27T10:00:00+07:00"
              */
-            'created_at' => $transaction->created_at?->utc()->toJSON(),
+            'created_at' => $this->jakartaTime($transaction->created_at),
             /**
-             * @example "2026-12-27T04:00:00.000000Z"
+             * @example "2026-12-27T11:00:00+07:00"
              */
-            'payment_deadline_at' => $transaction->payment_deadline_at?->utc()->toJSON(),
+            'payment_deadline_at' => $this->jakartaTime($transaction->payment_deadline_at),
             /**
              * @example 89400
              */
@@ -61,17 +64,17 @@ class TransactionPayload
              */
             'id' => $transaction->order_number,
             /**
-             * @example "2026-12-27T03:00:00.000000Z"
+             * @example "2026-12-27T10:00:00+07:00"
              */
-            'created_at' => $transaction->created_at?->utc()->toJSON(),
+            'created_at' => $this->jakartaTime($transaction->created_at),
             /**
              * @example 89400
              */
             'payable_amount' => $transaction->payable_amount,
             /**
-             * @example "2026-12-27T04:00:00.000000Z"
+             * @example "2026-12-27T11:00:00+07:00"
              */
-            'payment_deadline_at' => $transaction->payment_deadline_at?->utc()->toJSON(),
+            'payment_deadline_at' => $this->jakartaTime($transaction->payment_deadline_at),
             'bank_accounts' => $this->bankAccounts(),
         ];
     }
@@ -159,7 +162,24 @@ class TransactionPayload
              * @example null
              */
             'payment_rejection_reason' => $transaction->paymentRejectionReason(),
+            /**
+             * @example null
+             */
+            'courier_name' => Schema::hasColumn('transactions', 'courier_name') ? $transaction->courier_name : null,
+            /**
+             * @example null
+             */
+            'courier_phone' => Schema::hasColumn('transactions', 'courier_phone') ? $transaction->courier_phone : null,
         ];
+    }
+
+    private function jakartaTime(mixed $time): ?string
+    {
+        if (! $time instanceof DateTimeInterface) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($time)->timezone('Asia/Jakarta')->toIso8601String();
     }
 
     /**

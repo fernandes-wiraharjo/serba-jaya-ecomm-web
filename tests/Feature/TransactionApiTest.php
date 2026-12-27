@@ -76,11 +76,14 @@ class TransactionApiTest extends TestCase
 
     public function test_buyer_can_view_their_transaction_detail(): void
     {
+        $this->travelTo('2026-12-27 09:11:10');
+
         $buyer = User::factory()->create();
         $transaction = Transaction::factory()->create([
             'user_id' => $buyer->id,
             'order_number' => 'SJ-20261227-0001',
             'payable_amount' => 89400,
+            'payment_deadline_at' => '2026-12-27 10:32:33',
         ]);
         TransactionItem::factory()->create([
             'transaction_id' => $transaction->id,
@@ -95,10 +98,32 @@ class TransactionApiTest extends TestCase
             ->assertJsonPath('data.id', 'SJ-20261227-0001')
             ->assertJsonPath('data.order_number', 'SJ-20261227-0001')
             ->assertJsonPath('data.status', 'pending_payment')
+            ->assertJsonPath('data.created_at', '2026-12-27T16:11:10+07:00')
+            ->assertJsonPath('data.payment_deadline_at', '2026-12-27T17:32:33+07:00')
             ->assertJsonPath('data.payable_amount', 89400)
             ->assertJsonPath('data.items.0.name', 'BERAS PULEN 5 KG')
             ->assertJsonPath('data.bank_accounts', [])
             ->assertJsonPath('data.payment_proof_url', null)
-            ->assertJsonPath('data.payment_rejection_reason', null);
+            ->assertJsonPath('data.payment_rejection_reason', null)
+            ->assertJsonPath('data.courier_name', null)
+            ->assertJsonPath('data.courier_phone', null);
+    }
+
+    public function test_transaction_detail_includes_the_courier_after_the_order_is_sent(): void
+    {
+        $buyer = User::factory()->create();
+        $transaction = Transaction::factory()->shipped()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => $transaction->order_number,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'shipped')
+            ->assertJsonPath('data.courier_name', 'Budi Kurir')
+            ->assertJsonPath('data.courier_phone', '6281234567890');
     }
 }

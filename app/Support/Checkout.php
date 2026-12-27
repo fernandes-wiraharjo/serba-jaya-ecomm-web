@@ -150,7 +150,7 @@ class Checkout
                 'reward_points_used' => $summary['reward_points_used'],
                 'reward_discount' => $summary['reward_discount'],
                 'payable_amount' => $payable,
-                'payment_deadline_at' => $deadline->utc(),
+                'payment_deadline_at' => $deadline->utc()->format('Y-m-d H:i:s'),
             ]);
 
             foreach ($summary['items'] as $item) {

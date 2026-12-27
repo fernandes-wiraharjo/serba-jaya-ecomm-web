@@ -811,9 +811,9 @@ class ApiErrorExamples
             'message' => 'Checkout created.',
             'data' => [
                 'id' => 'SJ-20261227-0001',
-                'created_at' => '2026-12-27T03:00:00.000000Z',
+                'created_at' => '2026-12-27T10:00:00+07:00',
                 'payable_amount' => 89400,
-                'payment_deadline_at' => '2026-12-27T04:00:00.000000Z',
+                'payment_deadline_at' => '2026-12-27T11:00:00+07:00',
                 'bank_accounts' => [
                     [
                         'id' => 1,
@@ -840,8 +840,8 @@ class ApiErrorExamples
                 'id' => 'SJ-20261227-0001',
                 'order_number' => 'SJ-20261227-0001',
                 'status' => $status,
-                'created_at' => '2026-12-27T03:00:00.000000Z',
-                'payment_deadline_at' => '2026-12-27T04:00:00.000000Z',
+                'created_at' => '2026-12-27T10:00:00+07:00',
+                'payment_deadline_at' => '2026-12-27T11:00:00+07:00',
                 'payable_amount' => 89400,
                 'fulfillment' => 'delivery',
                 'merchandise_total' => 74400,
@@ -889,6 +889,8 @@ class ApiErrorExamples
                 ],
                 'payment_proof_url' => $paymentProofUrl,
                 'payment_rejection_reason' => null,
+                'courier_name' => null,
+                'courier_phone' => null,
             ],
             'errors' => null,
         ];

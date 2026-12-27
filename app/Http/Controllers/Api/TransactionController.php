@@ -31,6 +31,7 @@ class TransactionController extends ApiController
      *
      * Requires the Sanctum bearer token and the API signature headers.
      * Newest orders are first. Open one with GET `/user/transactions/show?id=SJ-YYYYMMDD-####`.
+     * `created_at` and `payment_deadline_at` are Asia/Jakarta timestamps.
      */
     public function index(Request $request): JsonResponse
     {
@@ -56,6 +57,7 @@ class TransactionController extends ApiController
      *
      * Send the buyer-facing transaction `id` (`SJ-YYYYMMDD-####`) as a query parameter. Another buyer's transaction returns 404.
      * The payment page uses `payable_amount`, `payment_deadline_at`, and `bank_accounts`.
+     * `created_at` and `payment_deadline_at` are Asia/Jakarta timestamps. After the order is sent, `courier_name` and `courier_phone` are filled.
      */
     public function show(ShowTransactionRequest $request): JsonResponse
     {
