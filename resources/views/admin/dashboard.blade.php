@@ -8,89 +8,55 @@
 @endsection
 
 @section('content')
-    @if ($missingProducts->isNotEmpty() || $missingCategories->isNotEmpty())
-        @php
-            $missingParts = [];
+    <p class="mb-3 text-sm text-slate-500">Selamat datang, {{ auth('admin')->user()->name }}</p>
 
-            if ($missingProducts->isNotEmpty()) {
-                $missingParts[] = \Illuminate\Support\Number::format($missingProducts->count(), locale: 'id').' produk';
-            }
-
-            if ($missingCategories->isNotEmpty()) {
-                $missingParts[] = \Illuminate\Support\Number::format($missingCategories->count(), locale: 'id').' kategori';
-            }
-        @endphp
-        <div class="mb-3" x-data="{ open: false }">
-            <button
-                type="button"
-                class="flex w-full items-start gap-2 border border-amber-300 bg-amber-50 p-3 text-left text-sm text-amber-950 hover:bg-amber-100"
-                @click="open = true"
-            >
-                <x-icon name="lucide:triangle-alert" />
-                <span>{{ implode(' dan ', $missingParts) }} belum punya foto. Klik untuk melihat daftarnya.</span>
-            </button>
-
-            <div
-                class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4"
-                x-show="open"
-                x-cloak
-                @click.self="open = false"
-                @keydown.escape.window="open = false"
-            >
-                <div class="mt-10 w-full max-w-lg border border-slate-200 bg-white" role="dialog" aria-modal="true" aria-labelledby="missing-photos-title">
-                    <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-                        <h2 id="missing-photos-title" class="text-base font-semibold">Foto yang belum ada</h2>
-                        <button type="button" class="text-sm text-slate-500 hover:text-slate-900" @click="open = false">Tutup</button>
-                    </div>
-                    <div class="max-h-[70vh] overflow-y-auto">
-                        @if ($missingProducts->isNotEmpty())
-                            <h3 class="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Produk</h3>
-                            <ul>
-                                @foreach ($missingProducts as $product)
-                                    <li class="border-b border-slate-200">
-                                        <a
-                                            href="{{ route('admin.products.edit', $product) }}"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="block px-4 py-2.5 text-sm hover:bg-slate-50"
-                                        >
-                                            <span class="font-mono text-xs text-slate-500">{{ $product->code }}</span>
-                                            <span class="mt-0.5 block font-semibold">{{ $product->name }}</span>
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-
-                        @if ($missingCategories->isNotEmpty())
-                            <h3 class="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Kategori</h3>
-                            <ul>
-                                @foreach ($missingCategories as $category)
-                                    <li class="border-b border-slate-200">
-                                        <a
-                                            href="{{ route('admin.categories.edit', $category->group_id) }}"
-                                            target="_blank"
-                                            rel="noopener"
-                                            class="block px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"
-                                        >
-                                            {{ $category->group_name }}
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    </div>
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+        <section class="border border-slate-200 bg-white">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <div>
+                    <h2 class="text-base font-semibold">Grafik pembelian</h2>
+                    <p class="text-xs text-slate-500">14 hari terakhir, waktu WIB</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-semibold">{{ $rupiah($purchaseChart['total_amount']) }}</p>
+                    <p class="text-xs text-slate-500">{{ \Illuminate\Support\Number::format($purchaseChart['total_count'], locale: 'id') }} pesanan dibayar</p>
                 </div>
             </div>
-        </div>
-    @endif
+            <div class="px-3 py-4">
+                <div class="flex h-64 items-end gap-1" role="img" aria-label="Grafik pembelian 14 hari terakhir">
+                    @foreach ($purchaseChart['days'] as $day)
+                        <div class="flex min-w-0 flex-1 flex-col items-center gap-1">
+                            <div class="flex h-52 w-full items-end bg-slate-50">
+                                <div
+                                    class="w-full bg-teal-700"
+                                    style="height: {{ $day['height'] }}%"
+                                    title="{{ $day['label'] }}: {{ $rupiah($day['amount']) }}"
+                                ></div>
+                            </div>
+                            <span class="truncate text-[0.625rem] text-slate-500">{{ $day['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
 
-    <div class="border border-slate-200 bg-white">
-        <div class="p-4">
-            <h2 class="mb-2 text-xl font-semibold">Selamat datang, {{ auth('admin')->user()->name }}</h2>
-            <p class="text-sm leading-6 text-slate-500">
-                Akun admin Anda siap. Modul produk, pesanan, dan katalog bisa ditambahkan berikutnya.
-            </p>
-        </div>
+        <section class="border border-amber-400 bg-white">
+            <div class="border-b border-amber-300 bg-amber-50 px-4 py-3">
+                <h2 class="text-base font-semibold text-amber-950">Tugas</h2>
+            </div>
+            <ul>
+                @foreach ($todoTasks as $task)
+                    <li class="border-b border-slate-200 last:border-b-0">
+                        <a
+                            href="{{ $task['href'] }}"
+                            class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
+                        >
+                            <span class="text-sm">{{ $task['label'] }}</span>
+                            <span class="text-sm font-semibold">{{ \Illuminate\Support\Number::format($task['count'], locale: 'id') }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     </div>
 @endsection
