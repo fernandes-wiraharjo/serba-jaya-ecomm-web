@@ -6,6 +6,7 @@ use App\Enums\CartFulfillment;
 use App\Enums\ShippingMethod;
 use App\Enums\TransactionStatus;
 use App\Models\Transaction;
+use App\Models\TransactionPaymentConfirmation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -45,5 +46,41 @@ class TransactionFactory extends Factory
             'payable_amount' => 89400,
             'payment_deadline_at' => now()->addHour(),
         ];
+    }
+
+    public function pendingConfirmation(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::PendingConfirmation,
+        ])->afterCreating(function (Transaction $transaction): void {
+            TransactionPaymentConfirmation::factory()->pending()->create([
+                'transaction_id' => $transaction->id,
+                'payment_proof_path' => 'images/payment-proofs/'.$transaction->id.'/proof.webp',
+            ]);
+        });
+    }
+
+    public function paymentRejected(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::PaymentRejected,
+        ])->afterCreating(function (Transaction $transaction): void {
+            TransactionPaymentConfirmation::factory()->rejected()->create([
+                'transaction_id' => $transaction->id,
+                'payment_proof_path' => 'images/payment-proofs/'.$transaction->id.'/proof.webp',
+            ]);
+        });
+    }
+
+    public function paymentConfirmed(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::PaymentConfirmed,
+        ])->afterCreating(function (Transaction $transaction): void {
+            TransactionPaymentConfirmation::factory()->create([
+                'transaction_id' => $transaction->id,
+                'payment_proof_path' => 'images/payment-proofs/'.$transaction->id.'/proof.webp',
+            ]);
+        });
     }
 }

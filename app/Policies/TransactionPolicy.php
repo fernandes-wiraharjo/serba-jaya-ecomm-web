@@ -22,4 +22,12 @@ class TransactionPolicy
     {
         return true;
     }
+
+    /**
+     * Determine whether an admin can approve or reject this payment.
+     */
+    public function confirmPayment(Admin $admin, Transaction $transaction): bool
+    {
+        return true;
+    }
 }

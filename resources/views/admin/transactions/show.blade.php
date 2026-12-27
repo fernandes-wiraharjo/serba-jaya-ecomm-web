@@ -107,19 +107,179 @@
                 </div>
             </section>
 
-            <section class="border border-slate-200 bg-white">
+            <section
+                class="border border-slate-200 bg-white"
+                x-data="{ rejectOpen: @js($errors->has('reason') || $errors->has('reason_code')), reasonCode: @js(old('reason_code', '')), historyOpen: false }"
+            >
                 <div class="border-b border-slate-200 px-4 py-3">
                     <h2 class="text-sm font-semibold">Bukti pembayaran</h2>
                 </div>
                 <div class="p-4">
-                    @if (filled($paymentProofUrl))
-                        <a href="{{ $paymentProofUrl }}" target="_blank" rel="noopener noreferrer">
-                            <img src="{{ $paymentProofUrl }}" alt="Bukti pembayaran" class="max-h-80 w-full object-contain">
-                        </a>
-                    @else
-                        <p class="text-sm text-slate-500">Belum ada bukti pembayaran.</p>
-                    @endif
+                    <div class="flex items-start gap-4">
+                        <div class="min-w-0 flex-1">
+                            @if (filled($paymentProofUrl))
+                                <a href="{{ $paymentProofUrl }}" target="_blank" rel="noopener noreferrer">
+                                    <img src="{{ $paymentProofUrl }}" alt="Bukti pembayaran" class="max-h-80 w-full object-contain">
+                                </a>
+                            @else
+                                <p class="text-sm text-slate-500">Belum ada bukti pembayaran.</p>
+                            @endif
+
+                            @if (filled($paymentRejectionReason))
+                                <p class="mt-3 text-sm text-red-700">Alasan penolakan: {{ $paymentRejectionReason }}</p>
+                            @endif
+
+                            @unless ($confirmationReady)
+                                <p class="mt-3 text-sm text-amber-800">Jalankan migrasi konfirmasi pembayaran sebelum menyetujui atau menolak.</p>
+                            @endunless
+                        </div>
+
+                        @if ($canConfirmPayment || $confirmationReady)
+                            <div class="flex w-40 shrink-0 flex-col gap-2">
+                                @if ($canConfirmPayment)
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.transactions.approve', $transaction) }}"
+                                        data-confirm
+                                        data-confirm-icon="question"
+                                        data-confirm-title="Setujui pembayaran ini?"
+                                        data-confirm-text="Pesanan akan ditandai pembayaran dikonfirmasi."
+                                        data-confirm-button="Ya, setujui"
+                                        data-confirm-cancel="Batal"
+                                    >
+                                        @csrf
+                                        <x-admin.button type="submit" icon="lucide:check" :block="true">
+                                            Setujui
+                                        </x-admin.button>
+                                    </form>
+
+                                    <x-admin.button type="button" variant="danger" icon="lucide:x" :block="true" @click="rejectOpen = true">
+                                        Tolak
+                                    </x-admin.button>
+                                @endif
+
+                                @if ($confirmationReady)
+                                    <x-admin.button type="button" variant="secondary" icon="lucide:history" :block="true" @click="historyOpen = true">
+                                        Lihat riwayat
+                                    </x-admin.button>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
                 </div>
+
+                @if ($canConfirmPayment)
+                    <div
+                        class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4"
+                        x-show="rejectOpen"
+                        x-cloak
+                        @click.self="rejectOpen = false"
+                        @keydown.escape.window="rejectOpen = false"
+                    >
+                        <div class="mt-10 w-full max-w-lg border border-slate-200 bg-white" role="dialog" aria-modal="true" aria-labelledby="reject-payment-title">
+                            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                                <h2 id="reject-payment-title" class="text-base font-semibold">Tolak pembayaran</h2>
+                                <button type="button" class="text-sm text-slate-500 hover:text-slate-900" @click="rejectOpen = false">Tutup</button>
+                            </div>
+                            <form
+                                method="POST"
+                                action="{{ route('admin.transactions.reject', $transaction) }}"
+                                class="p-4"
+                                data-confirm
+                                data-confirm-icon="warning"
+                                data-confirm-title="Tolak pembayaran ini?"
+                                data-confirm-text="Pembeli dapat mengunggah bukti pembayaran baru."
+                                data-confirm-button="Ya, tolak"
+                                data-confirm-cancel="Batal"
+                            >
+                                @csrf
+                                <label for="reason_code" class="mb-1 block text-[0.8125rem] font-medium">Alasan penolakan</label>
+                                <select
+                                    id="reason_code"
+                                    name="reason_code"
+                                    x-model="reasonCode"
+                                    required
+                                    class="h-[2.125rem] w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+                                >
+                                    <option value="">Pilih alasan</option>
+                                    @foreach ($rejectionReasonOptions as $option)
+                                        <option value="{{ $option->value }}" @selected(old('reason_code') === $option->value)>{{ $option->label() }}</option>
+                                    @endforeach
+                                </select>
+                                @error('reason_code')
+                                    <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                @enderror
+                                <div class="mt-3" x-show="reasonCode === 'other'" x-cloak>
+                                    <label for="reason" class="mb-1 block text-[0.8125rem] font-medium">Alasan lainnya</label>
+                                    <textarea
+                                        id="reason"
+                                        name="reason"
+                                        rows="3"
+                                        maxlength="500"
+                                        x-bind:required="reasonCode === 'other'"
+                                        class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-[0.8125rem] text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+                                    >{{ old('reason') }}</textarea>
+                                    @error('reason')
+                                        <p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <x-admin.button type="submit" variant="danger" icon="lucide:x">
+                                        Tolak pembayaran
+                                    </x-admin.button>
+                                    <x-admin.button type="button" variant="secondary" @click="rejectOpen = false">
+                                        Batal
+                                    </x-admin.button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                @endif
+
+                @if ($confirmationReady)
+                    <div
+                        class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4"
+                        x-show="historyOpen"
+                        x-cloak
+                        @click.self="historyOpen = false"
+                        @keydown.escape.window="historyOpen = false"
+                    >
+                        <div class="mt-10 w-full max-w-lg border border-slate-200 bg-white" role="dialog" aria-modal="true" aria-labelledby="payment-history-title">
+                            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                                <h2 id="payment-history-title" class="text-base font-semibold">Riwayat konfirmasi</h2>
+                                <button type="button" class="text-sm text-slate-500 hover:text-slate-900" @click="historyOpen = false">Tutup</button>
+                            </div>
+                            <div class="max-h-[70vh] overflow-y-auto p-4">
+                                @forelse ($paymentConfirmations as $confirmation)
+                                    <div @class(['text-sm', 'mt-3 border-t border-slate-200 pt-3' => ! $loop->first])>
+                                        <p class="font-semibold">
+                                            @if ($confirmation->decision->value === 'pending')
+                                                Bukti diunggah, menunggu konfirmasi
+                                            @elseif ($confirmation->decision->value === 'approved')
+                                                Disetujui oleh {{ $confirmation->admin_name }}
+                                            @else
+                                                Ditolak oleh {{ $confirmation->admin_name }}
+                                            @endif
+                                        </p>
+                                        <p class="mt-0.5 text-slate-500">
+                                            {{ $confirmation->created_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i') ?? '—' }} WIB
+                                        </p>
+                                        @if (filled($confirmation->payment_proof_url))
+                                            <a href="{{ $confirmation->payment_proof_url }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-block">
+                                                <img src="{{ $confirmation->payment_proof_url }}" alt="Bukti pembayaran" class="max-h-40 object-contain">
+                                            </a>
+                                        @endif
+                                        @if (filled($confirmation->reason))
+                                            <p class="mt-1 text-slate-700">{{ $confirmation->reason }}</p>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-slate-500">Belum ada bukti pembayaran.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </section>
         </div>
     </div>

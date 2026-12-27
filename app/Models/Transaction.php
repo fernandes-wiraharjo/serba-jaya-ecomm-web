@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CartFulfillment;
+use App\Enums\PaymentConfirmationDecision;
 use App\Enums\ShippingMethod;
 use App\Enums\TransactionStatus;
 use Database\Factories\TransactionFactory;
@@ -12,7 +13,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 
 #[Fillable([
     'user_id',
@@ -39,8 +41,6 @@ use Illuminate\Support\Facades\Storage;
     'reward_discount',
     'payable_amount',
     'payment_deadline_at',
-    'payment_proof_disk',
-    'payment_proof_path',
 ])]
 class Transaction extends Model
 {
@@ -84,18 +84,17 @@ class Transaction extends Model
     protected function paymentProofUrl(): Attribute
     {
         return Attribute::get(function (): ?string {
-            $disk = $this->payment_proof_disk;
-            $path = $this->payment_proof_path;
-
-            if (! is_string($disk) || $disk === '' || ! is_string($path) || $path === '') {
+            if (! Schema::hasTable('transaction_payment_confirmations')) {
                 return null;
             }
 
-            if (! is_array(config('filesystems.disks.'.$disk))) {
-                return null;
-            }
+            $confirmation = $this->relationLoaded('latestPaymentConfirmation')
+                ? $this->latestPaymentConfirmation
+                : ($this->relationLoaded('paymentConfirmations')
+                    ? $this->paymentConfirmations->first()
+                    : $this->latestPaymentConfirmation()->first());
 
-            return Storage::disk($disk)->url($path);
+            return $confirmation?->payment_proof_url;
         });
     }
 
@@ -113,5 +112,42 @@ class Transaction extends Model
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<TransactionPaymentConfirmation, $this>
+     */
+    public function paymentConfirmations(): HasMany
+    {
+        return $this->hasMany(TransactionPaymentConfirmation::class)->orderByDesc('id');
+    }
+
+    /**
+     * @return HasOne<TransactionPaymentConfirmation, $this>
+     */
+    public function latestPaymentConfirmation(): HasOne
+    {
+        return $this->hasOne(TransactionPaymentConfirmation::class)->latestOfMany();
+    }
+
+    public function paymentRejectionReason(): ?string
+    {
+        if ($this->status !== TransactionStatus::PaymentRejected) {
+            return null;
+        }
+
+        if (! Schema::hasTable('transaction_payment_confirmations')) {
+            return null;
+        }
+
+        $confirmation = $this->relationLoaded('paymentConfirmations')
+            ? $this->paymentConfirmations->first(
+                fn (TransactionPaymentConfirmation $confirmation): bool => $confirmation->decision === PaymentConfirmationDecision::Rejected,
+            )
+            : $this->paymentConfirmations()
+                ->where('decision', PaymentConfirmationDecision::Rejected)
+                ->first();
+
+        return $confirmation?->reason;
     }
 }

@@ -220,7 +220,7 @@ class ApiIntroduction
 
         ## Upload payment proof
 
-        `POST /api/user/transactions/payment-proof` stores the buyer's transfer receipt. Send multipart `id` (`SJ-YYYYMMDD-####`) and `image`. **The image is not part of the signature.** Sign `id` only. The order status becomes `pending_confirmation`. The image is resized so its longest edge is 1600 pixels and stored as WebP. A proof can be replaced while the order is still waiting for admin confirmation. After the payment deadline, a first upload is rejected.
+        `POST /api/user/transactions/payment-proof` stores the buyer's transfer receipt. Send multipart `id` (`SJ-YYYYMMDD-####`) and `image`. **The image is not part of the signature.** Sign `id` only. The order status becomes `pending_confirmation`. The image is resized so its longest edge is 1600 pixels and stored as WebP on the payment confirmation record. A proof can be replaced while the order is still waiting for admin confirmation. If admin rejects the proof, the status becomes `payment_rejected` and `payment_rejection_reason` is returned on the transaction detail. The buyer can then upload a new proof, including after the original payment deadline. After admin approval, the status becomes `payment_confirmed` and a new proof is rejected. After the payment deadline, a first upload is rejected.
 
         An identity token that fails verification is rejected:
 

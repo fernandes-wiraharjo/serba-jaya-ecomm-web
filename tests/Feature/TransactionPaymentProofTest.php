@@ -89,15 +89,17 @@ class TransactionPaymentProofTest extends TestCase
             ->assertJsonPath('data.status', 'pending_confirmation');
 
         $transaction->refresh();
+        $confirmation = $transaction->paymentConfirmations()->first();
         $this->assertSame(TransactionStatus::PendingConfirmation, $transaction->status);
-        $this->assertSame('public', $transaction->payment_proof_disk);
-        $this->assertNotNull($transaction->payment_proof_path);
-        Storage::disk('public')->assertExists($transaction->payment_proof_path);
+        $this->assertNotNull($confirmation);
+        $this->assertSame('public', $confirmation->payment_proof_disk);
+        $this->assertSame('pending', $confirmation->decision->value);
+        Storage::disk('public')->assertExists($confirmation->payment_proof_path);
         $this->assertSame(
-            Storage::disk('public')->url($transaction->payment_proof_path),
+            Storage::disk('public')->url($confirmation->payment_proof_path),
             $response->json('data.payment_proof_url'),
         );
-        $this->assertStringEndsWith('.webp', $transaction->payment_proof_path);
+        $this->assertStringEndsWith('.webp', $confirmation->payment_proof_path);
     }
 
     public function test_buyer_can_replace_a_payment_proof_while_waiting_for_confirmation(): void
@@ -116,7 +118,7 @@ class TransactionPaymentProofTest extends TestCase
             'image' => UploadedFile::fake()->image('proof.jpg', 800, 600),
         ])->assertOk();
 
-        $firstPath = $transaction->fresh()->payment_proof_path;
+        $firstPath = $transaction->paymentConfirmations()->first()?->payment_proof_path;
 
         $this->signedApiUpload(route('api.user.transactions.payment-proof'), [
             'id' => $transaction->order_number,
@@ -126,9 +128,11 @@ class TransactionPaymentProofTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'pending_confirmation');
 
+        $replacedPath = $transaction->paymentConfirmations()->first()?->payment_proof_path;
         Storage::disk('public')->assertMissing($firstPath);
-        $this->assertNotSame($firstPath, $transaction->fresh()->payment_proof_path);
-        Storage::disk('public')->assertExists($transaction->fresh()->payment_proof_path);
+        $this->assertNotSame($firstPath, $replacedPath);
+        Storage::disk('public')->assertExists($replacedPath);
+        $this->assertSame(1, $transaction->paymentConfirmations()->count());
     }
 
     public function test_payment_proof_upload_returns_422_when_the_deadline_has_passed(): void
@@ -152,6 +156,63 @@ class TransactionPaymentProofTest extends TestCase
             ->assertJsonPath('errors.id.0', 'The payment deadline has passed.');
 
         $this->assertSame(TransactionStatus::PendingPayment, $transaction->fresh()->status);
-        $this->assertNull($transaction->fresh()->payment_proof_path);
+        $this->assertSame(0, $transaction->paymentConfirmations()->count());
+    }
+
+    public function test_buyer_can_reupload_a_payment_proof_after_admin_rejection(): void
+    {
+        $this->travelTo('2026-12-27 04:00:00');
+        Storage::fake('public');
+
+        $buyer = User::factory()->create();
+        $transaction = Transaction::factory()->paymentRejected()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+            'payment_deadline_at' => '2026-12-27 03:00:00',
+        ]);
+        Storage::disk('public')->put('images/payment-proofs/'.$transaction->id.'/proof.webp', 'proof');
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => $transaction->order_number,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'payment_rejected')
+            ->assertJsonPath('data.payment_rejection_reason', 'Nominal transfer tidak sesuai.');
+
+        $this->signedApiUpload(route('api.user.transactions.payment-proof'), [
+            'id' => $transaction->order_number,
+        ], [
+            'image' => UploadedFile::fake()->image('replacement.jpg', 800, 600),
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Payment proof uploaded.')
+            ->assertJsonPath('data.status', 'pending_confirmation')
+            ->assertJsonPath('data.payment_rejection_reason', null);
+
+        $this->assertSame(TransactionStatus::PendingConfirmation, $transaction->fresh()->status);
+        $this->assertSame(2, $transaction->paymentConfirmations()->count());
+        Storage::disk('public')->assertExists($transaction->paymentConfirmations()->first()?->payment_proof_path);
+    }
+
+    public function test_payment_proof_upload_returns_422_when_the_payment_is_already_confirmed(): void
+    {
+        Storage::fake('public');
+        $buyer = User::factory()->create();
+        $transaction = Transaction::factory()->paymentConfirmed()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApiUpload(route('api.user.transactions.payment-proof'), [
+            'id' => $transaction->order_number,
+        ], [
+            'image' => UploadedFile::fake()->image('proof.jpg', 800, 600),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id.0', 'This transaction cannot accept a payment proof.');
+
+        $this->assertSame(TransactionStatus::PaymentConfirmed, $transaction->fresh()->status);
     }
 }

@@ -98,6 +98,7 @@ class TransactionApiTest extends TestCase
             ->assertJsonPath('data.payable_amount', 89400)
             ->assertJsonPath('data.items.0.name', 'BERAS PULEN 5 KG')
             ->assertJsonPath('data.bank_accounts', [])
-            ->assertJsonPath('data.payment_proof_url', null);
+            ->assertJsonPath('data.payment_proof_url', null)
+            ->assertJsonPath('data.payment_rejection_reason', null);
     }
 }

@@ -888,6 +888,7 @@ class ApiErrorExamples
                     ],
                 ],
                 'payment_proof_url' => $paymentProofUrl,
+                'payment_rejection_reason' => null,
             ],
             'errors' => null,
         ];

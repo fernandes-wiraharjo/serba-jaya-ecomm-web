@@ -155,6 +155,10 @@ class TransactionPayload
              * @example null
              */
             'payment_proof_url' => $transaction->payment_proof_url,
+            /**
+             * @example null
+             */
+            'payment_rejection_reason' => $transaction->paymentRejectionReason(),
         ];
     }
 

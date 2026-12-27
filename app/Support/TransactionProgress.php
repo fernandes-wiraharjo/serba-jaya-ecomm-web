@@ -16,7 +16,9 @@ class TransactionProgress
     public function steps(Transaction $transaction): array
     {
         $labels = [
-            'waiting_payment' => 'Menunggu pembayaran pembeli',
+            'waiting_payment' => $transaction->status === TransactionStatus::PaymentRejected
+                ? 'Bukti pembayaran ditolak'
+                : 'Menunggu pembayaran pembeli',
             'waiting_confirmation' => 'Menunggu konfirmasi admin',
             'payment_confirmed' => 'Pembayaran dikonfirmasi',
             'fulfillment' => $transaction->fulfillment === CartFulfillment::Pickup
@@ -51,8 +53,9 @@ class TransactionProgress
     public function currentIndex(TransactionStatus $status): int
     {
         return match ($status) {
-            TransactionStatus::PendingPayment => 0,
+            TransactionStatus::PendingPayment, TransactionStatus::PaymentRejected => 0,
             TransactionStatus::PendingConfirmation => 1,
+            TransactionStatus::PaymentConfirmed => 2,
         };
     }
 

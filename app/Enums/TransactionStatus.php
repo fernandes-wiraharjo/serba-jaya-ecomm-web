@@ -6,4 +6,6 @@ enum TransactionStatus: string
 {
     case PendingPayment = 'pending_payment';
     case PendingConfirmation = 'pending_confirmation';
+    case PaymentRejected = 'payment_rejected';
+    case PaymentConfirmed = 'payment_confirmed';
 }

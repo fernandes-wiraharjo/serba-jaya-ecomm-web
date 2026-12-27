@@ -294,6 +294,8 @@ class ShippingSchedule
                 ->whereIn('status', [
                     TransactionStatus::PendingPayment,
                     TransactionStatus::PendingConfirmation,
+                    TransactionStatus::PaymentRejected,
+                    TransactionStatus::PaymentConfirmed,
                 ])
                 ->get(['shipping_slot_starts_at'])
                 ->each(function (Transaction $held) use (&$counts): void {

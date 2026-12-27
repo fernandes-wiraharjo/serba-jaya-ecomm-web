@@ -9,7 +9,7 @@
 
 @section('content')
     <div class="mb-3 text-sm text-slate-500">
-        <p>Buka detail pesanan. Pembayaran menunggu konfirmasi, dan pengiriman belum diproses.</p>
+        <p>Buka detail pesanan untuk menyetujui atau menolak bukti pembayaran. Pengiriman belum diproses.</p>
     </div>
 
     @unless ($ready)
