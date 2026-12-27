@@ -2,16 +2,78 @@
 
 namespace App\Http\Controllers\Api;
 
-/**
- * Purchase recording is not implemented yet.
- *
- * When a transaction API is added, a completed purchase by a referred member
- * must insert a referral_commissions_history row for 1% of the sale and add
- * that amount to referral_commissions.balance and total_earned. Amounts are
- * whole rupiah. Create the balance row for the marketing user when it does
- * not exist. Store transaction_id on the history row so the same purchase is
- * not commissioned twice. The buyer must already be a member. A later payout
- * inserts a referral_payouts_history row, increases total_payouts, and
- * decreases balance. total_earned does not change on payout.
- */
-class TransactionController extends ApiController {}
+use App\Http\Requests\Api\ShowTransactionRequest;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Support\TransactionPayload;
+use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+#[Group('Transactions')]
+class TransactionController extends ApiController
+{
+    public function __construct(
+        private TransactionPayload $payloads,
+    ) {}
+
+    /**
+     * List the signed-in buyer's transactions.
+     *
+     * Requires the Sanctum bearer token and the API signature headers.
+     * Newest orders are first. Open one with GET `/user/transactions/show?id=SJ-YYYYMMDD-####`.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $transactions = Transaction::query()
+            ->where('user_id', $this->buyer($request)->id)
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        return $this->success(
+            data: [
+                'transactions' => $transactions
+                    ->map(fn (Transaction $transaction): array => $this->payloads->summary($transaction))
+                    ->values()
+                    ->all(),
+            ],
+            message: 'Transactions retrieved.',
+        );
+    }
+
+    /**
+     * Show one of the signed-in buyer's transactions.
+     *
+     * Send the buyer-facing transaction `id` (`SJ-YYYYMMDD-####`) as a query parameter. Another buyer's transaction returns 404.
+     * The payment page uses `payable_amount`, `payment_deadline_at`, and `bank_accounts`.
+     */
+    public function show(ShowTransactionRequest $request): JsonResponse
+    {
+        $transaction = Transaction::query()
+            ->with('items')
+            ->where('user_id', $this->buyer($request)->id)
+            ->where('order_number', (string) $request->validated('id'))
+            ->first();
+
+        if (! $transaction instanceof Transaction) {
+            abort(404);
+        }
+
+        return $this->success(
+            data: $this->payloads->detail($transaction),
+            message: 'Transaction retrieved.',
+        );
+    }
+
+    private function buyer(Request $request): User
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        return $user;
+    }
+}

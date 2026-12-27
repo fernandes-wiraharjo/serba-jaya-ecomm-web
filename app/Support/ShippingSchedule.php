@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Enums\ShippingMethod;
+use App\Enums\TransactionStatus;
 use App\Models\Cart;
 use App\Models\ShippingClosedDate;
 use App\Models\ShippingSetting;
+use App\Models\Transaction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -285,6 +287,31 @@ class ShippingSchedule
                 $counts[$startsAt] = ($counts[$startsAt] ?? 0) + 1;
             });
 
+        if (Schema::hasTable('transactions')) {
+            Transaction::query()
+                ->whereDate('scheduled_on', $date)
+                ->whereNotNull('shipping_slot_starts_at')
+                ->where('status', TransactionStatus::PendingPayment)
+                ->get(['shipping_slot_starts_at'])
+                ->each(function (Transaction $held) use (&$counts): void {
+                    $startsAt = substr((string) $held->shipping_slot_starts_at, 0, 5);
+                    $counts[$startsAt] = ($counts[$startsAt] ?? 0) + 1;
+                });
+        }
+
         return $counts;
+    }
+
+    public function paymentDeadline(?string $scheduledOn, ?string $startsAt): CarbonImmutable
+    {
+        $oneHour = $this->shopNow()->addHour();
+
+        if (! is_string($scheduledOn) || $scheduledOn === '' || ! is_string($startsAt) || $startsAt === '') {
+            return $oneHour;
+        }
+
+        $slotStart = CarbonImmutable::parse($scheduledOn.' '.substr($startsAt, 0, 5), 'Asia/Jakarta');
+
+        return $slotStart->lessThan($oneHour) ? $slotStart : $oneHour;
     }
 }

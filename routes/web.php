@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\ShippingRateController;
 use App\Http\Controllers\Admin\ShippingSlotController;
 use App\Http\Controllers\Admin\StoreBankAccountController;
 use App\Http\Controllers\Admin\StoreSettingController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\WilayahController;
@@ -82,6 +83,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+        Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
         Route::post('users/{user}/upgrade', [UserController::class, 'upgrade'])->name('users.upgrade');
 
         Route::post('api-clients/{api_client}/regenerate', [ApiClientController::class, 'regenerate'])

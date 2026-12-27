@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Admin;
+use App\Models\Transaction;
+
+class TransactionPolicy
+{
+    /**
+     * Determine whether an admin can list transactions.
+     */
+    public function viewAny(Admin $admin): bool
+    {
+        return true;
+    }
+
+    /**
+     * Determine whether an admin can view this transaction.
+     */
+    public function view(Admin $admin, Transaction $transaction): bool
+    {
+        return true;
+    }
+}

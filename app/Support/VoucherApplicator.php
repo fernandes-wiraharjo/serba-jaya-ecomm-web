@@ -59,6 +59,30 @@ class VoucherApplicator
     }
 
     /**
+     * Whether this voucher is still inside its dates and remaining quota.
+     */
+    public function isListed(Voucher $voucher): bool
+    {
+        $today = self::shopToday();
+        $startsOn = $voucher->starts_on?->toDateString();
+        $endsOn = $voucher->ends_on?->toDateString();
+
+        if (is_string($startsOn) && $startsOn > $today) {
+            return false;
+        }
+
+        if (is_string($endsOn) && $endsOn < $today) {
+            return false;
+        }
+
+        if ($voucher->usage_limit !== null && $voucher->used_count >= $voucher->usage_limit) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * @param  array{coupon_code: string|null}  $summary
      */
     public function appliedVoucher(array $summary): ?Voucher

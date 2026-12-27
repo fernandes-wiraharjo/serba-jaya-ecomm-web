@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ReferralCommissionController;
 use App\Http\Controllers\Api\ServerTimeController;
 use App\Http\Controllers\Api\ShippingSlotController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\WilayahController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,12 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
         Route::post('points/remove', [CartController::class, 'removePoints'])->name('api.user.cart.points.remove');
         Route::post('shipping', [CartController::class, 'shipping'])->name('api.user.cart.shipping');
         Route::get('shipping/slots', [ShippingSlotController::class, 'index'])->name('api.user.cart.shipping.slots');
+        Route::post('checkout', [CartController::class, 'checkout'])->name('api.user.cart.checkout');
+    });
+
+    Route::prefix('transactions')->group(function (): void {
+        Route::get('/', [TransactionController::class, 'index'])->name('api.user.transactions');
+        Route::get('show', [TransactionController::class, 'show'])->name('api.user.transactions.show');
     });
 
     Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');

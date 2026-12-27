@@ -36,6 +36,7 @@ class CartTest extends TestCase
                 'success' => true,
                 'message' => 'Cart retrieved.',
                 'data' => [
+                    'id' => null,
                     'can_checkout' => false,
                     'coupon_code' => null,
                     'discount_amount' => 0,
@@ -82,6 +83,7 @@ class CartTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('message', 'Cart updated.')
+            ->assertJsonPath('data.id', Cart::query()->where('user_id', $buyer->id)->value('id'))
             ->assertJsonPath('data.can_checkout', true)
             ->assertJsonPath('data.coupon_code', null)
             ->assertJsonPath('data.item_counts', 2)

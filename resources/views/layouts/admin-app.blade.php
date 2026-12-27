@@ -120,6 +120,17 @@
                             <span>Pengguna</span>
                         </a>
                         <a
+                            href="{{ route('admin.transactions.index') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'flex items-center gap-2 py-1.5 pr-2 pl-5 text-[0.8125rem] font-medium text-[#d7e7e5] hover:bg-teal-300/15 hover:text-white',
+                                'bg-teal-300/15 text-white' => request()->routeIs('admin.transactions.*'),
+                            ])
+                        >
+                            <x-icon name="lucide:receipt" width="1rem" height="1rem" />
+                            <span>Transaksi</span>
+                        </a>
+                        <a
                             href="{{ route('admin.vouchers.index') }}"
                             @click="sidebarOpen = false"
                             @class([

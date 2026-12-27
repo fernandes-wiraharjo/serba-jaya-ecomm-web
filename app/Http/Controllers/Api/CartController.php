@@ -7,6 +7,7 @@ use App\Enums\ShippingMethod;
 use App\Http\Requests\Api\AddCartItemRequest;
 use App\Http\Requests\Api\ApplyCartPointsRequest;
 use App\Http\Requests\Api\ApplyCartVoucherRequest;
+use App\Http\Requests\Api\CheckoutCartRequest;
 use App\Http\Requests\Api\RemoveCartItemRequest;
 use App\Http\Requests\Api\UpdateCartItemNoteRequest;
 use App\Http\Requests\Api\UpdateCartItemRequest;
@@ -19,9 +20,11 @@ use App\Models\GfProduct;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Support\CartSummary;
+use App\Support\Checkout;
 use App\Support\RewardPoints;
 use App\Support\ShippingQuote;
 use App\Support\ShippingSchedule;
+use App\Support\TransactionPayload;
 use App\Support\VoucherApplicator;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -37,13 +40,15 @@ class CartController extends ApiController
         private VoucherApplicator $vouchers,
         private ShippingQuote $shipping,
         private ShippingSchedule $schedule,
+        private Checkout $checkout,
+        private TransactionPayload $payloads,
     ) {}
 
     /**
      * Return the signed-in buyer's cart.
      *
      * Requires the Sanctum bearer token and the API signature headers.
-     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
+     * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, the product is no longer active, or a chosen delivery slot can no longer be used. A scheduled slot that has already started, is full, or is no longer valid is removed: `shipping_method` and `shipping_slot` become null, and the buyer picks a slot again. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
      * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `shipping_cost` is the selected ongkir, or 0 when no method is chosen or pickup is selected. `shipping_quotes` are the priority and scheduled prices for the address. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout. Delivery uses the straight-line distance from the address pin to the store pin. When `address_id` is omitted, the default address is used. Priority delivery returns `shipping_slot` null because priority is ASAP. Scheduled delivery returns `shipping_slot.id` and `shipping_slot.date` with the slot times. `priority_available` is false when today is a closed day.
      */
     public function show(Request $request): JsonResponse
@@ -411,6 +416,25 @@ class CartController extends ApiController
     }
 
     /**
+     * Create a pending-payment transaction from the signed-in buyer's cart.
+     *
+     * Requires the Sanctum bearer token and the API signature headers.
+     * Send the cart `id` from GET `/user/cart`. Another buyer's cart returns 404. The cart must have items that can be checked out, a ready delivery or pickup choice, and at least one store bank account. An applied voucher is checked again under a lock. If it is expired, not started, fully used, or no longer eligible, checkout returns 422 on `coupon_code` and the buyer must remove the voucher. On success the cart is cleared and the voucher `used_count` is incremented. The response is the payment page: `id` is the buyer-facing order number such as `SJ-20261227-0001`, `created_at` is the order time, `payable_amount` is the transfer total, `payment_deadline_at` is the earlier of one hour from checkout and the scheduled slot start, and `bank_accounts` is the current store rekening list. Priority delivery and pickup use the one-hour limit.
+     */
+    public function checkout(CheckoutCartRequest $request): JsonResponse
+    {
+        $transaction = $this->checkout->place(
+            $this->buyer($request),
+            (string) $request->validated('id'),
+        );
+
+        return $this->success(
+            data: $this->payloads->payment($transaction),
+            message: 'Checkout created.',
+        );
+    }
+
+    /**
      * Remove reward points from the signed-in buyer's cart.
      *
      * The buyer's point balance is unchanged.
@@ -488,16 +512,20 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_quotes: array{priority: int|null, scheduled: int|null}, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{id: string|null, can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
     {
         return [
             /**
+             * @example 01k3examplecart00000000001
+             */
+            'id' => $summary['id'],
+            /**
              * @example true
              */
-            'can_checkout' => $summary['can_checkout'],
+            'can_checkout' => $summary['can_checkout'] && ($summary['fulfillment'] === null || $summary['shipping_ready']),
             /**
              * @example null
              */

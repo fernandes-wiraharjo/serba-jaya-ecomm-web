@@ -26,11 +26,20 @@ abstract class TestCase extends BaseTestCase
         $client ??= ApiClient::factory()->create();
         $nonce = (string) now()->getTimestamp();
         $signature = app(ApiSignature::class)->hash($payload, $nonce, $client->secret);
-
-        return $this->json($method, $uri, $payload, [
+        $headers = [
             'X-Client-ID' => $client->client_id,
             'X-Nonce' => $nonce,
             'X-Api-Signature' => $signature,
-        ]);
+        ];
+
+        if (strtoupper($method) === 'GET') {
+            if ($payload !== []) {
+                $uri .= (str_contains($uri, '?') ? '&' : '?').http_build_query($payload);
+            }
+
+            return $this->getJson($uri, $headers);
+        }
+
+        return $this->json($method, $uri, $payload, $headers);
     }
 }

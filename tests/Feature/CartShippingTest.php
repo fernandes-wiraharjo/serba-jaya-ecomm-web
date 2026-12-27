@@ -336,6 +336,52 @@ class CartShippingTest extends TestCase
             ->assertJsonPath('data.total', 74400);
     }
 
+    public function test_get_cart_clears_a_scheduled_slot_that_has_already_started(): void
+    {
+        $this->travelTo('2026-12-27 03:00:00');
+        $buyer = User::factory()->create();
+        $this->cartWithProduct($buyer, $this->product(stock: 10), quantity: 1);
+        $this->storeWithRates();
+        ShippingSetting::factory()->create();
+        Address::factory()->preferred()->create([
+            'user_id' => $buyer->id,
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('POST', route('api.user.cart.shipping'), [
+            'fulfillment' => 'delivery',
+            'shipping_slot_id' => 'scheduled_2612271200',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.can_checkout', true)
+            ->assertJsonPath('data.shipping_method', 'scheduled')
+            ->assertJsonPath('data.shipping_slot.id', 'scheduled_2612271200');
+
+        $this->travelTo('2026-12-27 08:58:00');
+
+        $this->signedApi('GET', route('api.user.cart'))
+            ->assertOk()
+            ->assertJsonPath('data.can_checkout', false)
+            ->assertJsonPath('data.fulfillment', 'delivery')
+            ->assertJsonPath('data.shipping_method', null)
+            ->assertJsonPath('data.shipping_slot', null)
+            ->assertJsonPath('data.shipping_cost', 0);
+
+        $this->assertDatabaseHas('carts', [
+            'user_id' => $buyer->id,
+            'fulfillment' => CartFulfillment::Delivery->value,
+            'shipping_method' => null,
+            'scheduled_on' => null,
+            'shipping_slot_starts_at' => null,
+        ]);
+
+        $this->signedApi('POST', route('api.user.cart.checkout'), [
+            'id' => Cart::query()->where('user_id', $buyer->id)->value('id'),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The shipping slot is required.');
+    }
+
     public function test_get_cart_shows_ongkir_quotes_before_a_shipping_method_is_chosen(): void
     {
         $buyer = User::factory()->create();

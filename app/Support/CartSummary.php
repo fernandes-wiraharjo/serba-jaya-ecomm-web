@@ -22,7 +22,7 @@ class CartSummary
     /**
      * Build the signed-in buyer's cart, including live stock and checkout flags.
      *
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{id: string|null, can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function forUser(User $user): array
     {
@@ -32,6 +32,7 @@ class CartSummary
             $shipping = $this->shipping->forCart(null, $user);
 
             return [
+                'id' => null,
                 'can_checkout' => false,
                 'coupon_code' => null,
                 'discount_amount' => 0,
@@ -60,7 +61,7 @@ class CartSummary
     }
 
     /**
-     * @return array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
+     * @return array{id: string, can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}
      */
     public function fromCart(Cart $cart): array
     {
@@ -87,8 +88,10 @@ class CartSummary
         $shipping = $buyer instanceof User
             ? $this->shipping->forCart($cart, $buyer)
             : $this->shipping->forCart($cart, $cart->user()->firstOrFail());
+        $shipping = $this->withoutStartedSlot($cart, $shipping);
 
         $summary = [
+            'id' => $cart->id,
             'can_checkout' => $canCheckout,
             'coupon_code' => $cart->coupon_code,
             'items' => $items,
@@ -119,6 +122,33 @@ class CartSummary
         $summary['reward_points_balance'] = $balance;
 
         return $summary;
+    }
+
+    /**
+     * A scheduled slot that has already started is no longer a choice. Clear it so the cart asks for another slot.
+     *
+     * @param  array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}  $shipping
+     * @return array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}
+     */
+    private function withoutStartedSlot(Cart $cart, array $shipping): array
+    {
+        if ($shipping['shipping_unavailable_reason'] !== 'slot_started') {
+            return $shipping;
+        }
+
+        $cart->update([
+            'shipping_method' => null,
+            'scheduled_on' => null,
+            'shipping_slot_starts_at' => null,
+        ]);
+
+        $shipping['shipping_method'] = null;
+        $shipping['shipping_slot'] = null;
+        $shipping['shipping_cost'] = 0;
+        $shipping['shipping_ready'] = false;
+        $shipping['shipping_unavailable_reason'] = 'shipping_method_required';
+
+        return $shipping;
     }
 
     /**

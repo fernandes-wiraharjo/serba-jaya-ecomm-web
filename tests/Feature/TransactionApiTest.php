@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Transaction;
+use App\Models\TransactionItem;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class TransactionApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_transaction_list_returns_401_when_the_buyer_is_not_signed_in(): void
+    {
+        $this->signedApi('GET', route('api.user.transactions'))
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Unauthenticated.');
+    }
+
+    public function test_buyer_sees_only_their_own_transactions(): void
+    {
+        $buyer = User::factory()->create();
+        $own = Transaction::factory()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+            'payable_amount' => 89400,
+        ]);
+        Transaction::factory()->create([
+            'order_number' => 'SJ-20261227-0002',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('GET', route('api.user.transactions'))
+            ->assertOk()
+            ->assertJsonPath('message', 'Transactions retrieved.')
+            ->assertJsonCount(1, 'data.transactions')
+            ->assertJsonPath('data.transactions.0.id', 'SJ-20261227-0001')
+            ->assertJsonPath('data.transactions.0.order_number', 'SJ-20261227-0001')
+            ->assertJsonPath('data.transactions.0.status', 'pending_payment')
+            ->assertJsonPath('data.transactions.0.payable_amount', 89400);
+    }
+
+    public function test_transaction_show_returns_422_when_the_id_is_missing(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('GET', route('api.user.transactions.show'))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id.0', 'The transaction is required.');
+    }
+
+    public function test_transaction_show_returns_422_when_the_id_is_invalid(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => '20000',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.id.0', 'The transaction is invalid.');
+    }
+
+    public function test_transaction_show_returns_404_when_the_transaction_belongs_to_another_buyer(): void
+    {
+        $transaction = Transaction::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => $transaction->order_number,
+        ])
+            ->assertNotFound();
+    }
+
+    public function test_buyer_can_view_their_transaction_detail(): void
+    {
+        $buyer = User::factory()->create();
+        $transaction = Transaction::factory()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+            'payable_amount' => 89400,
+        ]);
+        TransactionItem::factory()->create([
+            'transaction_id' => $transaction->id,
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => $transaction->order_number,
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Transaction retrieved.')
+            ->assertJsonPath('data.id', 'SJ-20261227-0001')
+            ->assertJsonPath('data.order_number', 'SJ-20261227-0001')
+            ->assertJsonPath('data.status', 'pending_payment')
+            ->assertJsonPath('data.payable_amount', 89400)
+            ->assertJsonPath('data.items.0.name', 'BERAS PULEN 5 KG')
+            ->assertJsonPath('data.bank_accounts', []);
+    }
+}
