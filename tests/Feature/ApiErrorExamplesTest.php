@@ -42,6 +42,9 @@ class ApiErrorExamplesTest extends TestCase
         $response->assertJsonPath('paths./user/transactions/show.get.parameters.0.in', 'query');
         $response->assertJsonPath('paths./user/transactions/show.get.parameters.0.example', 'SJ-20261227-0001');
         $response->assertJsonMissingPath('paths./user/transactions/show.post');
+        $response->assertJsonPath('paths./user/transactions/payment-proof.post.responses.422.content.application/json.examples.image_required.value.errors.image.0', 'The payment proof is required.');
+        $response->assertJsonPath('paths./user/transactions/payment-proof.post.responses.200.content.application/json.examples.uploaded.value.data.status', 'pending_confirmation');
+        $response->assertJsonPath('paths./user/transactions/show.get.responses.200.content.application/json.examples.priority.value.data.payment_proof_url', null);
         $response->assertJsonPath('paths./user/cart/checkout.post.responses.200.content.application/json.examples.priority.value.data.id', 'SJ-20261227-0001');
         $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.shipping_cost.examples.0', 10000);
         $response->assertJsonPath('paths./user/cart.get.responses.200.content.application/json.schema.properties.data.properties.fulfillment.examples.0', 'delivery');

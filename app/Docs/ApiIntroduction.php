@@ -63,7 +63,7 @@ class ApiIntroduction
 
         ### Uploaded files
 
-        Leave every file out of the signature. On `POST /api/user/profile/update`, sign `name`, `phone`, `birth_date`, `gender`, and `referral_code` when that field is present. Do not include `profile_photo`.
+        Leave every file out of the signature. On `POST /api/user/profile/update`, sign `name`, `phone`, `birth_date`, `gender`, and `referral_code` when that field is present. Do not include `profile_photo`. On `POST /api/user/transactions/payment-proof`, sign `id` only. Do not include `image`.
 
         ### No payload
 
@@ -217,6 +217,10 @@ class ApiIntroduction
         `GET /api/user/referral/commission` returns that marketing user's `balance`, `total_earned`, `total_payouts`, sales `history`, and `payout_history`. A reguler user receives `403`. Those rows are recorded later, when a referred member's purchase is stored.
 
         The profile response `referral_code` is this account's share code when an admin has issued one, or null. `referral_code` in the request is the marketing code they join with.
+
+        ## Upload payment proof
+
+        `POST /api/user/transactions/payment-proof` stores the buyer's transfer receipt. Send multipart `id` (`SJ-YYYYMMDD-####`) and `image`. **The image is not part of the signature.** Sign `id` only. The order status becomes `pending_confirmation`. The image is resized so its longest edge is 1600 pixels and stored as WebP. A proof can be replaced while the order is still waiting for admin confirmation. After the payment deadline, a first upload is rejected.
 
         An identity token that fails verification is rejected:
 

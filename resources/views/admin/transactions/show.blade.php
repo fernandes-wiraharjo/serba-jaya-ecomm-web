@@ -112,7 +112,13 @@
                     <h2 class="text-sm font-semibold">Bukti pembayaran</h2>
                 </div>
                 <div class="p-4">
-                    <p class="text-sm text-slate-500">Belum ada bukti pembayaran.</p>
+                    @if (filled($paymentProofUrl))
+                        <a href="{{ $paymentProofUrl }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ $paymentProofUrl }}" alt="Bukti pembayaran" class="max-h-80 w-full object-contain">
+                        </a>
+                    @else
+                        <p class="text-sm text-slate-500">Belum ada bukti pembayaran.</p>
+                    @endif
                 </div>
             </section>
         </div>

@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\CartFulfillment;
+use App\Enums\TransactionStatus;
 use App\Models\Admin;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminTransactionTest extends TestCase
@@ -128,5 +130,27 @@ class AdminTransactionTest extends TestCase
             ->assertSee('Menunggu pembayaran pembeli')
             ->assertSee('Sedang berjalan')
             ->assertSee('Batas bayar pesanan ini sudah lewat.');
+    }
+
+    public function test_admin_sees_the_uploaded_payment_proof(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('images/payment-proofs/20000/proof.webp', 'proof');
+
+        $admin = Admin::factory()->create();
+        $transaction = Transaction::factory()->create([
+            'order_number' => 'SJ-20261227-0004',
+            'status' => TransactionStatus::PendingConfirmation,
+            'payment_proof_disk' => 'public',
+            'payment_proof_path' => 'images/payment-proofs/20000/proof.webp',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.transactions.show', $transaction))
+            ->assertOk()
+            ->assertSee('Menunggu konfirmasi')
+            ->assertSee('bg-sky-50', false)
+            ->assertSee(Storage::disk('public')->url('images/payment-proofs/20000/proof.webp'), false)
+            ->assertDontSee('Belum ada bukti pembayaran.');
     }
 }

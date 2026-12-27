@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->prefix('user')->group(function (): void {
     Route::prefix('transactions')->group(function (): void {
         Route::get('/', [TransactionController::class, 'index'])->name('api.user.transactions');
         Route::get('show', [TransactionController::class, 'show'])->name('api.user.transactions.show');
+        Route::post('payment-proof', [TransactionController::class, 'uploadPaymentProof'])->name('api.user.transactions.payment-proof');
     });
 
     Route::get('vouchers', [VoucherController::class, 'index'])->name('api.user.vouchers');

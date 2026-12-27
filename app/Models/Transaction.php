@@ -7,10 +7,12 @@ use App\Enums\ShippingMethod;
 use App\Enums\TransactionStatus;
 use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'user_id',
@@ -37,6 +39,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'reward_discount',
     'payable_amount',
     'payment_deadline_at',
+    'payment_proof_disk',
+    'payment_proof_path',
 ])]
 class Transaction extends Model
 {
@@ -72,6 +76,27 @@ class Transaction extends Model
             'payable_amount' => 'integer',
             'payment_deadline_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function paymentProofUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $disk = $this->payment_proof_disk;
+            $path = $this->payment_proof_path;
+
+            if (! is_string($disk) || $disk === '' || ! is_string($path) || $path === '') {
+                return null;
+            }
+
+            if (! is_array(config('filesystems.disks.'.$disk))) {
+                return null;
+            }
+
+            return Storage::disk($disk)->url($path);
+        });
     }
 
     /**

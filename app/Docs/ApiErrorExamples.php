@@ -47,6 +47,7 @@ class ApiErrorExamples
                 self::attachShippingRequestExample($operation, $operationId);
                 self::attachCheckoutRequestExample($operation, $operationId);
                 self::attachTransactionShowRequestExample($operation, $operationId);
+                self::attachPaymentProofRequestExample($operation, $operationId);
             }
         }
 
@@ -488,6 +489,31 @@ class ApiErrorExamples
                     ),
                 ]),
             ],
+            'user.transactions.payment-proof' => $errors + [
+                404 => self::notFound('Transaction was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing transaction',
+                        'id',
+                        'The transaction is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Transaction id is not an order number',
+                        'id',
+                        'The transaction is invalid.',
+                    ),
+                    'image_required' => self::fieldExample(
+                        'Missing payment proof',
+                        'image',
+                        'The payment proof is required.',
+                    ),
+                    'deadline_passed' => self::fieldExample(
+                        'Payment deadline has passed',
+                        'id',
+                        'The payment deadline has passed.',
+                    ),
+                ]),
+            ],
             'user.addresses.delete' => $errors + [
                 404 => self::notFound('Address was not found', ''),
                 422 => self::validation('Validation error', [
@@ -738,6 +764,12 @@ class ApiErrorExamples
                     'value' => self::transactionEnvelope('Transaction retrieved.'),
                 ],
             ],
+            'user.transactions.payment-proof' => [
+                'uploaded' => [
+                    'summary' => 'Payment proof stored and waiting for admin confirmation',
+                    'value' => self::transactionEnvelope('Payment proof uploaded.', 'pending_confirmation', 'http://localhost:8120/storage/images/payment-proofs/20000/proof.webp'),
+                ],
+            ],
             default => [],
         };
 
@@ -799,7 +831,7 @@ class ApiErrorExamples
     /**
      * @return array<string, mixed>
      */
-    private static function transactionEnvelope(string $message): array
+    private static function transactionEnvelope(string $message, string $status = 'pending_payment', ?string $paymentProofUrl = null): array
     {
         return [
             'success' => true,
@@ -807,7 +839,7 @@ class ApiErrorExamples
             'data' => [
                 'id' => 'SJ-20261227-0001',
                 'order_number' => 'SJ-20261227-0001',
-                'status' => 'pending_payment',
+                'status' => $status,
                 'created_at' => '2026-12-27T03:00:00.000000Z',
                 'payment_deadline_at' => '2026-12-27T04:00:00.000000Z',
                 'payable_amount' => 89400,
@@ -855,6 +887,7 @@ class ApiErrorExamples
                         'logo_url' => null,
                     ],
                 ],
+                'payment_proof_url' => $paymentProofUrl,
             ],
             'errors' => null,
         ];
@@ -959,6 +992,43 @@ class ApiErrorExamples
 
             $resolved->required(true)->example('SJ-20261227-0001');
         }
+    }
+
+    private static function attachPaymentProofRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.transactions.payment-proof') {
+            return;
+        }
+
+        $requestBody = $operation->requestBodyObject;
+
+        if ($requestBody instanceof Reference) {
+            $requestBody = $requestBody->resolve();
+        }
+
+        if (! $requestBody instanceof RequestBodyObject) {
+            return;
+        }
+
+        $mediaType = $requestBody->getContent('multipart/form-data')
+            ?? $requestBody->getContent('application/json');
+
+        if (! $mediaType instanceof MediaType) {
+            return;
+        }
+
+        $mediaType->addExample('proof', new Example(
+            value: [
+                'id' => 'SJ-20261227-0001',
+            ],
+            summary: 'Transaction code. The image file is sent separately and is not signed.',
+        ));
+
+        $contentType = $requestBody->getContent('multipart/form-data') instanceof MediaType
+            ? 'multipart/form-data'
+            : 'application/json';
+
+        $requestBody->addContent($contentType, $mediaType);
     }
 
     /**

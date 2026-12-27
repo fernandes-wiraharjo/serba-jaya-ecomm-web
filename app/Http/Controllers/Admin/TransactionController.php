@@ -60,6 +60,9 @@ class TransactionController extends Controller
             'deliveryStatusTone' => $this->deliveryStatusTone($transaction),
             'progressSteps' => $progress->steps($transaction),
             'paymentDeadlinePassed' => $progress->paymentDeadlinePassed($transaction),
+            'paymentProofUrl' => Schema::hasColumn('transactions', 'payment_proof_path')
+                ? $transaction->payment_proof_url
+                : null,
             'fulfillmentLabel' => $transaction->fulfillment === CartFulfillment::Pickup ? 'Ambil di toko' : 'Diantar',
             'shippingLabel' => match ($transaction->shipping_method) {
                 ShippingMethod::Priority => 'Prioritas',
@@ -73,6 +76,7 @@ class TransactionController extends Controller
     {
         return match ($status) {
             TransactionStatus::PendingPayment => 'Menunggu pembayaran',
+            TransactionStatus::PendingConfirmation => 'Menunggu konfirmasi',
         };
     }
 
@@ -80,23 +84,24 @@ class TransactionController extends Controller
     {
         return match ($status) {
             TransactionStatus::PendingPayment => 'amber',
+            TransactionStatus::PendingConfirmation => 'sky',
         };
     }
 
     /**
-     * Delivery has not started while the order is still waiting for payment.
+     * Delivery has not started while payment is still waiting or unconfirmed.
      */
     private function deliveryStatusLabel(Transaction $transaction): string
     {
         return match ($transaction->status) {
-            TransactionStatus::PendingPayment => 'Belum diproses',
+            TransactionStatus::PendingPayment, TransactionStatus::PendingConfirmation => 'Belum diproses',
         };
     }
 
     private function deliveryStatusTone(Transaction $transaction): string
     {
         return match ($transaction->status) {
-            TransactionStatus::PendingPayment => 'slate',
+            TransactionStatus::PendingPayment, TransactionStatus::PendingConfirmation => 'slate',
         };
     }
 }

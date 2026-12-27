@@ -52,6 +52,7 @@ class TransactionProgress
     {
         return match ($status) {
             TransactionStatus::PendingPayment => 0,
+            TransactionStatus::PendingConfirmation => 1,
         };
     }
 

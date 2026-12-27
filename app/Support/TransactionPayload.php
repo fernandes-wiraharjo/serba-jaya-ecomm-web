@@ -151,6 +151,10 @@ class TransactionPayload
                 ->values()
                 ->all(),
             'bank_accounts' => $this->bankAccounts(),
+            /**
+             * @example null
+             */
+            'payment_proof_url' => $transaction->payment_proof_url,
         ];
     }
 

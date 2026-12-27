@@ -291,7 +291,10 @@ class ShippingSchedule
             Transaction::query()
                 ->whereDate('scheduled_on', $date)
                 ->whereNotNull('shipping_slot_starts_at')
-                ->where('status', TransactionStatus::PendingPayment)
+                ->whereIn('status', [
+                    TransactionStatus::PendingPayment,
+                    TransactionStatus::PendingConfirmation,
+                ])
                 ->get(['shipping_slot_starts_at'])
                 ->each(function (Transaction $held) use (&$counts): void {
                     $startsAt = substr((string) $held->shipping_slot_starts_at, 0, 5);
