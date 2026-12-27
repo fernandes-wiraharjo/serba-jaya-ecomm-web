@@ -35,60 +35,63 @@ class VoucherController extends ApiController
 
         return $this->success(
             data: [
-                'vouchers' => array_map(fn (array $voucher): array => [
-                    /**
-                     * @example SJNEWYEAR10K
-                     */
-                    'code' => $voucher['code'],
-                    /**
-                     * @example null
-                     */
-                    'image_url' => $voucher['image_url'],
-                    /**
-                     * @example "<p>Diskon 10k Minimal Belanja 100k</p>"
-                     */
-                    'description' => $voucher['description'],
-                    /**
-                     * @example cart
-                     */
-                    'apply_to' => $voucher['apply_to'],
-                    /**
-                     * @example fixed
-                     */
-                    'value_type' => $voucher['value_type'],
-                    /**
-                     * @example 10000
-                     */
-                    'value' => $voucher['value'],
-                    /**
-                     * @example null
-                     */
-                    'max_amount' => $voucher['max_amount'],
-                    /**
-                     * @example 100000
-                     */
-                    'min_purchase' => $voucher['min_purchase'],
-                    /**
-                     * @example null
-                     */
-                    'min_shipping_cost' => $voucher['min_shipping_cost'],
-                    /**
-                     * @example 2026-12-25
-                     */
-                    'starts_on' => $voucher['starts_on'],
-                    /**
-                     * @example 2027-01-07
-                     */
-                    'ends_on' => $voucher['ends_on'],
-                    /**
-                     * @example false
-                     */
-                    'selected' => $voucher['selected'],
-                    /**
-                     * @example true
-                     */
-                    'eligible' => $voucher['eligible'],
-                ], $this->vouchers->listForCart($summary)),
+                'vouchers' => collect($this->vouchers->listForCart($summary))
+                    ->map(fn (array $voucher): array => [
+                        /**
+                         * @example "SJNEWYEAR10K"
+                         */
+                        'code' => $voucher['code'],
+                        /**
+                         * @example null
+                         */
+                        'image_url' => $voucher['image_url'],
+                        /**
+                         * @example "<p>Diskon 10k Minimal Belanja 100k</p>"
+                         */
+                        'description' => $voucher['description'],
+                        /**
+                         * @example "cart"
+                         */
+                        'apply_to' => $voucher['apply_to'],
+                        /**
+                         * @example "fixed"
+                         */
+                        'value_type' => $voucher['value_type'],
+                        /**
+                         * @example 10000
+                         */
+                        'value' => (int) $voucher['value'],
+                        /**
+                         * @example null
+                         */
+                        'max_amount' => $voucher['max_amount'] === null ? null : (int) $voucher['max_amount'],
+                        /**
+                         * @example 100000
+                         */
+                        'min_purchase' => $voucher['min_purchase'] === null ? null : (int) $voucher['min_purchase'],
+                        /**
+                         * @example null
+                         */
+                        'min_shipping_cost' => $voucher['min_shipping_cost'] === null ? null : (int) $voucher['min_shipping_cost'],
+                        /**
+                         * @example "2026-12-25"
+                         */
+                        'starts_on' => $voucher['starts_on'],
+                        /**
+                         * @example "2027-01-07"
+                         */
+                        'ends_on' => $voucher['ends_on'],
+                        /**
+                         * @example false
+                         */
+                        'selected' => (bool) $voucher['selected'],
+                        /**
+                         * @example true
+                         */
+                        'eligible' => (bool) $voucher['eligible'],
+                    ])
+                    ->values()
+                    ->all(),
             ],
             message: 'Vouchers retrieved.',
         );

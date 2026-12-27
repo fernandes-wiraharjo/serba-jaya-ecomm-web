@@ -18,15 +18,11 @@ class BannerController extends ApiController
      */
     public function index(): JsonResponse
     {
+        $banners = Banner::visibleInShop();
+
         return $this->success(
             data: [
-                'banners' => Banner::query()
-                    ->active()
-                    ->ordered()
-                    ->get()
-                    ->map(fn (Banner $banner): array => $this->payload($banner))
-                    ->values()
-                    ->all(),
+                'banners' => $banners->map(fn (Banner $banner): array => $this->payload($banner))->values()->all(),
             ],
             message: 'Banners retrieved.',
         );
@@ -64,7 +60,7 @@ class BannerController extends ApiController
             /**
              * @example 1
              */
-            'id' => $banner->id,
+            'id' => (int) $banner->id,
             /**
              * @example "Kebutuhan keluarga, harga bersahabat"
              */
@@ -78,17 +74,17 @@ class BannerController extends ApiController
              */
             'image_url' => $banner->image_url,
             /**
-             * @example 2026-12-01
+             * @example "2026-12-01"
              */
             'starts_on' => $banner->starts_on?->toDateString(),
             /**
-             * @example 2026-12-25
+             * @example "2026-12-25"
              */
             'ends_on' => $banner->ends_on?->toDateString(),
             /**
              * @example 1
              */
-            'sort_order' => $banner->sort_order,
+            'sort_order' => (int) $banner->sort_order,
         ];
     }
 }
