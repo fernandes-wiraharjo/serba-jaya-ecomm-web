@@ -21,6 +21,7 @@ use App\Models\Voucher;
 use App\Support\CartSummary;
 use App\Support\RewardPoints;
 use App\Support\ShippingQuote;
+use App\Support\ShippingSchedule;
 use App\Support\VoucherApplicator;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -35,6 +36,7 @@ class CartController extends ApiController
         private CartSummary $cartSummary,
         private VoucherApplicator $vouchers,
         private ShippingQuote $shipping,
+        private ShippingSchedule $schedule,
     ) {}
 
     /**
@@ -42,7 +44,7 @@ class CartController extends ApiController
      *
      * Requires the Sanctum bearer token and the API signature headers.
      * Carts do not expire. `can_checkout` is false while any line asks for more than the live stock, the product is out of stock, or the product is no longer active. The buyer removes that line before checkout can be enabled. Stock is not reserved. Each line's `available_quantity` is the maximum quantity of that line's unit the buyer can set, already converted from the GF base stock. Each line's `note` is the optional catatan for that product. `discount_applied_to` is the applied voucher `apply_to` value, or null when no current voucher is on the cart.
-     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `shipping_cost` is the selected ongkir, or 0 for store pickup. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout. Delivery uses the straight-line distance from the address pin to the store pin. When `address_id` is omitted, the default address is used. `shipping_ready` is true when pickup is selected or when delivery has a matching ongkir rate and a shipping method. Scheduled delivery also needs `scheduled_on` and `shipping_slot`. `priority_available` is false when today is a closed day.
+     * `reward_points_used` is how many points are applied to this cart. Each applied point takes Rp 100 off, returned as `reward_discount`. `total` is the merchandise total before the voucher and point discounts. `shipping_cost` is the selected ongkir, or 0 when no method is chosen or pickup is selected. `shipping_quotes` are the priority and scheduled prices for the address. `reward_points_balance` is the buyer's current point balance. Points stay on the balance until checkout. Delivery uses the straight-line distance from the address pin to the store pin. When `address_id` is omitted, the default address is used. Priority delivery returns `shipping_slot` null because priority is ASAP. Scheduled delivery returns `shipping_slot.id` and `shipping_slot.date` with the slot times. `priority_available` is false when today is a closed day.
      */
     public function show(Request $request): JsonResponse
     {
@@ -323,16 +325,30 @@ class CartController extends ApiController
     /**
      * Choose delivery or store pickup for the signed-in buyer's cart.
      *
-     * Send `fulfillment` as `delivery` or `pickup`. Delivery also needs `shipping_method` as `priority` or `scheduled`. Scheduled delivery also needs `scheduled_on` and `shipping_slot_starts_at` as `HH:MM`. A full slot stays listed by the slots endpoint with `available` false and cannot be saved. A closed day stays listed with every slot `available` false and cannot be saved. Priority delivery cannot be saved when today is closed. `address_id` is optional and falls back to the default address. Pickup sets ongkir to 0. Delivery quotes the matching kilometer range from the straight-line distance between the address pin and the store pin.
+     * Send `fulfillment` as `delivery` or `pickup`. Delivery also needs `shipping_slot_id` from the slots endpoint: `priority`, or `scheduled_yymmddhhii` such as `scheduled_2612271000`. A full slot stays listed with `available` false and cannot be saved. A closed day stays listed with every slot `available` false and cannot be saved. Priority delivery cannot be saved when today is closed. `address_id` is optional and falls back to the default address. Pickup sets ongkir to 0. Delivery quotes the matching kilometer range from the straight-line distance between the address pin and the store pin.
      */
     public function shipping(UpdateCartShippingRequest $request): JsonResponse
     {
         $buyer = $this->buyer($request);
         $fulfillment = CartFulfillment::from((string) $request->validated('fulfillment'));
         $addressId = $request->validated('address_id');
-        $method = $request->validated('shipping_method');
-        $scheduledOn = $request->validated('scheduled_on');
-        $slotStartsAt = $request->validated('shipping_slot_starts_at');
+        $method = null;
+        $scheduledOn = null;
+        $slotStartsAt = null;
+
+        if ($fulfillment === CartFulfillment::Delivery) {
+            $parsed = $this->schedule->parseSlotId((string) $request->validated('shipping_slot_id'));
+
+            if ($parsed === null) {
+                return $this->error('The selected shipping slot is invalid.', 422, [
+                    'shipping_slot_id' => ['The selected shipping slot is invalid.'],
+                ]);
+            }
+
+            $method = $parsed['shipping_method'];
+            $scheduledOn = $parsed['scheduled_on'];
+            $slotStartsAt = $parsed['shipping_slot_starts_at'];
+        }
 
         if (is_string($addressId) && $addressId !== '') {
             $owned = Address::query()
@@ -472,7 +488,7 @@ class CartController extends ApiController
     }
 
     /**
-     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
+     * @param  array{can_checkout: bool, coupon_code: string|null, discount_amount: int, discount_applied_to: string|null, reward_points_used: int, reward_discount: int, reward_points_balance: int, fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_quotes: array{priority: int|null, scheduled: int|null}, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, items: list<array<string, mixed>>, item_counts: int, total: int}  $summary
      * @return array<string, mixed>
      */
     private function payload(array $summary): array
@@ -515,39 +531,39 @@ class CartController extends ApiController
              */
             'address_id' => $summary['address_id'],
             /**
-             * @example priority
+             * @example scheduled
              */
             'shipping_method' => $summary['shipping_method'],
-            /**
-             * @example 2026-12-27
-             */
-            'scheduled_on' => $summary['scheduled_on'],
             'shipping_slot' => $summary['shipping_slot'] === null ? null : [
+                /**
+                 * @example "scheduled_2612271000"
+                 */
+                'id' => (string) $summary['shipping_slot']['id'],
+                /**
+                 * @example "2026-12-27"
+                 */
+                'date' => (string) $summary['shipping_slot']['date'],
                 /**
                  * @example "10:00"
                  */
-                'starts_at' => $summary['shipping_slot']['starts_at'],
+                'starts_at' => (string) $summary['shipping_slot']['starts_at'],
                 /**
                  * @example "11:00"
                  */
-                'ends_at' => $summary['shipping_slot']['ends_at'],
+                'ends_at' => (string) $summary['shipping_slot']['ends_at'],
                 /**
                  * @example "10.00–11.00"
                  */
-                'label' => $summary['shipping_slot']['label'],
+                'label' => (string) $summary['shipping_slot']['label'],
             ],
             /**
              * @example 1.25
              */
             'distance_km' => $summary['distance_km'],
             /**
-             * @example 15000
+             * @example 10000
              */
             'shipping_cost' => $summary['shipping_cost'],
-            /**
-             * @example true
-             */
-            'shipping_ready' => $summary['shipping_ready'],
             'shipping_quotes' => [
                 /**
                  * @example 15000
@@ -558,10 +574,6 @@ class CartController extends ApiController
                  */
                 'scheduled' => $summary['shipping_quotes']['scheduled'],
             ],
-            /**
-             * @example null
-             */
-            'shipping_unavailable_reason' => $summary['shipping_unavailable_reason'],
             /**
              * @example true
              */
@@ -668,8 +680,8 @@ class CartController extends ApiController
             'address_required' => 'The delivery address is required.',
             'address_coordinates_missing' => 'The delivery address needs a map pin.',
             'out_of_range' => 'This address is outside the delivery range.',
-            'shipping_method_required' => 'The shipping method is required.',
-            'schedule_required' => 'The delivery date and shipping slot are required.',
+            'shipping_method_required' => 'The shipping slot is required.',
+            'schedule_required' => 'The shipping slot is required.',
             'schedule_date_invalid' => 'The selected delivery date is invalid.',
             'slot_inactive' => 'The selected shipping slot is invalid.',
             'slot_started' => 'This shipping slot has already started.',
@@ -684,10 +696,10 @@ class CartController extends ApiController
     {
         return match ($reason) {
             'address_required', 'address_coordinates_missing', 'out_of_range' => 'address_id',
-            'shipping_method_required' => 'shipping_method',
-            'schedule_required', 'schedule_date_invalid', 'store_closed' => 'scheduled_on',
-            'priority_closed' => 'shipping_method',
-            'slot_inactive', 'slot_started', 'slot_full' => 'shipping_slot_starts_at',
+            'shipping_method_required' => 'shipping_slot_id',
+            'schedule_required', 'schedule_date_invalid', 'store_closed' => 'shipping_slot_id',
+            'priority_closed' => 'shipping_slot_id',
+            'slot_inactive', 'slot_started', 'slot_full' => 'shipping_slot_id',
             default => 'fulfillment',
         };
     }

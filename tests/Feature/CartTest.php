@@ -46,16 +46,13 @@ class CartTest extends TestCase
                     'fulfillment' => null,
                     'address_id' => null,
                     'shipping_method' => null,
-                    'scheduled_on' => null,
                     'shipping_slot' => null,
                     'distance_km' => null,
                     'shipping_cost' => 0,
-                    'shipping_ready' => false,
                     'shipping_quotes' => [
                         'priority' => null,
                         'scheduled' => null,
                     ],
-                    'shipping_unavailable_reason' => 'store_location_missing',
                     'priority_available' => true,
                     'pickup' => [
                         'address' => null,

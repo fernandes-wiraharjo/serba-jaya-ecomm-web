@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Address;
 use App\Models\Cart;
+use App\Models\ShippingClosedDate;
 use App\Models\ShippingRate;
 use App\Models\ShippingSetting;
 use App\Models\StoreSetting;
@@ -31,7 +32,11 @@ class ShippingSlotApiTest extends TestCase
 
         $this->signedApi('GET', route('api.user.cart.shipping.slots'))
             ->assertOk()
-            ->assertJsonPath('message', 'Shipping slots retrieved.')
+            ->assertJsonPath('message', 'Delivery schedule retrieved.')
+            ->assertJsonPath('data.priority_id', 'priority')
+            ->assertJsonPath('data.priority_available', true)
+            ->assertJsonPath('data.delivery_starts_at', '08:00')
+            ->assertJsonPath('data.delivery_ends_at', '21:00')
             ->assertJsonPath('data.slot_capacity', 5)
             ->assertJsonCount(3, 'data.days')
             ->assertJsonPath('data.days.0.date', '2026-12-26')
@@ -40,12 +45,32 @@ class ShippingSlotApiTest extends TestCase
             ->assertJsonPath('data.days.1.available', true)
             ->assertJsonPath('data.days.2.date', '2026-12-28')
             ->assertJsonCount(13, 'data.days.1.slots')
+            ->assertJsonPath('data.days.1.slots.0.id', 'scheduled_2612270800')
             ->assertJsonPath('data.days.1.slots.0.starts_at', '08:00')
             ->assertJsonPath('data.days.1.slots.0.ends_at', '09:00')
             ->assertJsonPath('data.days.1.slots.0.label', '08.00–09.00')
             ->assertJsonPath('data.days.1.slots.0.available', true)
             ->assertJsonPath('data.days.1.slots.12.starts_at', '20:00')
-            ->assertJsonMissingPath('data.days.1.slots.0.id');
+            ->assertJsonPath('data.days.1.slots.12.id', 'scheduled_2612272000');
+    }
+
+    public function test_delivery_schedule_marks_priority_unavailable_when_today_is_closed(): void
+    {
+        $this->travelTo('2026-12-26 03:00:00');
+        ShippingSetting::factory()->create();
+        ShippingClosedDate::factory()->create([
+            'closed_on' => '2026-12-26',
+            'reason' => 'Toko tutup',
+        ]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('GET', route('api.user.cart.shipping.slots'))
+            ->assertOk()
+            ->assertJsonPath('data.priority_available', false)
+            ->assertJsonPath('data.days.0.date', '2026-12-26')
+            ->assertJsonPath('data.days.0.closed', true)
+            ->assertJsonPath('data.days.0.closed_reason', 'Toko tutup')
+            ->assertJsonPath('data.days.0.available', false);
     }
 
     public function test_slots_follow_the_configured_delivery_window(): void
@@ -116,12 +141,10 @@ class ShippingSlotApiTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'scheduled',
-            'scheduled_on' => '2026-12-27',
-            'shipping_slot_starts_at' => '10:00',
+            'shipping_slot_id' => 'scheduled_2612271000',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.shipping_slot_starts_at.0', 'This shipping slot is full.');
+            ->assertJsonPath('errors.shipping_slot_id.0', 'This shipping slot is full.');
     }
 
     public function test_scheduled_delivery_returns_422_when_the_slot_is_missing(): void
@@ -130,10 +153,8 @@ class ShippingSlotApiTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'scheduled',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.scheduled_on.0', 'The delivery date is required.')
-            ->assertJsonPath('errors.shipping_slot_starts_at.0', 'The shipping slot is required.');
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The shipping slot is required.');
     }
 }

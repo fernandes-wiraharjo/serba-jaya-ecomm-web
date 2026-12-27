@@ -2,15 +2,19 @@
 
 namespace App\Support;
 
+use App\Enums\ShippingMethod;
 use App\Models\Cart;
 use App\Models\ShippingClosedDate;
 use App\Models\ShippingSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class ShippingSchedule
 {
     public const int DAY_COUNT = 3;
+
+    public const string PRIORITY_SLOT_ID = 'priority';
 
     public function shopNow(): CarbonImmutable
     {
@@ -84,6 +88,45 @@ class ShippingSchedule
     public function priorityAvailable(): bool
     {
         return ! $this->isClosed($this->today());
+    }
+
+    public function scheduledSlotId(string $date, string $startsAt): string
+    {
+        return 'scheduled_'.CarbonImmutable::parse($date.' '.substr($startsAt, 0, 5), 'Asia/Jakarta')->format('ymdHi');
+    }
+
+    /**
+     * @return array{shipping_method: string, scheduled_on: string|null, shipping_slot_starts_at: string|null}|null
+     */
+    public function parseSlotId(string $slotId): ?array
+    {
+        if ($slotId === self::PRIORITY_SLOT_ID) {
+            return [
+                'shipping_method' => ShippingMethod::Priority->value,
+                'scheduled_on' => null,
+                'shipping_slot_starts_at' => null,
+            ];
+        }
+
+        if (preg_match('/^scheduled_(\d{10})$/', $slotId, $matches) !== 1) {
+            return null;
+        }
+
+        try {
+            $parsed = CarbonImmutable::createFromFormat('!ymdHi', $matches[1], 'Asia/Jakarta');
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $parsed instanceof CarbonImmutable || $parsed->format('ymdHi') !== $matches[1]) {
+            return null;
+        }
+
+        return [
+            'shipping_method' => ShippingMethod::Scheduled->value,
+            'scheduled_on' => $parsed->toDateString(),
+            'shipping_slot_starts_at' => $parsed->format('H:i'),
+        ];
     }
 
     /**

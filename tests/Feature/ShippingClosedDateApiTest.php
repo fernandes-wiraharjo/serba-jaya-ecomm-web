@@ -57,12 +57,10 @@ class ShippingClosedDateApiTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'scheduled',
-            'scheduled_on' => '2026-12-27',
-            'shipping_slot_starts_at' => '10:00',
+            'shipping_slot_id' => 'scheduled_2612271000',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.scheduled_on.0', 'The store is closed on the selected delivery date.');
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The store is closed on the selected delivery date.');
     }
 
     public function test_priority_delivery_returns_422_when_today_is_closed(): void
@@ -82,10 +80,10 @@ class ShippingClosedDateApiTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.shipping_method.0', 'Priority delivery is unavailable because the store is closed today.');
+            ->assertJsonPath('errors.shipping_slot_id.0', 'Priority delivery is unavailable because the store is closed today.');
     }
 
     public function test_cart_marks_priority_unavailable_when_today_is_closed(): void
@@ -117,11 +115,12 @@ class ShippingClosedDateApiTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertOk()
             ->assertJsonPath('data.shipping_method', 'priority')
             ->assertJsonPath('data.priority_available', true)
-            ->assertJsonPath('data.shipping_ready', true);
+            ->assertJsonPath('data.shipping_slot', null)
+            ->assertJsonPath('data.shipping_cost', 15000);
     }
 }

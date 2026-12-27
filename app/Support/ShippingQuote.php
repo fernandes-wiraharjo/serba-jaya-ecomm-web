@@ -18,7 +18,7 @@ class ShippingQuote
     /**
      * Straight-line ongkir for the cart, or a free store pickup.
      *
-     * @return array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, scheduled_on: string|null, shipping_slot: array{starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}
+     * @return array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}
      */
     public function forCart(?Cart $cart, User $user): array
     {
@@ -28,7 +28,7 @@ class ShippingQuote
         $priorityAvailable = $this->schedule->priorityAvailable();
 
         if (! $this->cartsHaveShippingColumns()) {
-            return $this->result(null, null, null, null, null, null, 0, false, $emptyQuotes, null, $pickup, $priorityAvailable);
+            return $this->result(null, null, null, null, null, 0, false, $emptyQuotes, null, $pickup, $priorityAvailable);
         }
 
         $fulfillment = $cart?->fulfillment;
@@ -36,36 +36,17 @@ class ShippingQuote
         $address = $this->addressFor($cart, $user);
         $addressId = $address?->id;
 
-        if ($fulfillment === CartFulfillment::Pickup) {
-            $ready = is_string($pickup['address']) && $pickup['address'] !== '';
-
-            return $this->result(
-                $fulfillment->value,
-                $addressId,
-                null,
-                null,
-                null,
-                null,
-                0,
-                $ready,
-                ['priority' => 0, 'scheduled' => 0],
-                $ready ? null : 'store_location_missing',
-                $pickup,
-                $priorityAvailable,
-            );
-        }
-
         $quotes = $emptyQuotes;
         $distanceKm = null;
         $reason = null;
 
         if (! $this->storeHasCoordinates($store)) {
             $reason = 'store_location_missing';
-        } elseif (! $address instanceof Address) {
+        } elseif ($fulfillment !== CartFulfillment::Pickup && ! $address instanceof Address) {
             $reason = 'address_required';
-        } elseif ($address->latitude === null || $address->longitude === null) {
+        } elseif ($fulfillment !== CartFulfillment::Pickup && ($address->latitude === null || $address->longitude === null)) {
             $reason = 'address_coordinates_missing';
-        } else {
+        } elseif ($address instanceof Address && $address->latitude !== null && $address->longitude !== null && $this->storeHasCoordinates($store)) {
             $distanceKm = round($this->kilometers(
                 (float) $store->latitude,
                 (float) $store->longitude,
@@ -75,13 +56,33 @@ class ShippingQuote
             $rate = $this->rateFor($distanceKm);
 
             if (! $rate instanceof ShippingRate) {
-                $reason = 'out_of_range';
+                if ($fulfillment !== CartFulfillment::Pickup) {
+                    $reason = 'out_of_range';
+                }
             } else {
                 $quotes = [
                     'priority' => $rate->priority_price,
                     'scheduled' => $rate->scheduled_price,
                 ];
             }
+        }
+
+        if ($fulfillment === CartFulfillment::Pickup) {
+            $ready = is_string($pickup['address']) && $pickup['address'] !== '';
+
+            return $this->result(
+                $fulfillment->value,
+                $addressId,
+                null,
+                null,
+                $distanceKm,
+                0,
+                $ready,
+                $quotes,
+                $ready ? null : 'store_location_missing',
+                $pickup,
+                $priorityAvailable,
+            );
         }
 
         $scheduledOn = $this->cartsHaveScheduleColumns() ? $cart?->scheduled_on?->toDateString() : null;
@@ -100,7 +101,16 @@ class ShippingQuote
             $reason = 'priority_closed';
         } elseif ($reason === null && $method === ShippingMethod::Scheduled) {
             $reason = $this->scheduleReason($cart, $slotStartsAt, $scheduledOn);
-            $slotPayload = $slot;
+
+            if (is_array($slot) && is_string($scheduledOn) && $scheduledOn !== '') {
+                $slotPayload = [
+                    'id' => $this->schedule->scheduledSlotId($scheduledOn, $slot['starts_at']),
+                    'date' => $scheduledOn,
+                    'starts_at' => $slot['starts_at'],
+                    'ends_at' => $slot['ends_at'],
+                    'label' => $slot['label'],
+                ];
+            }
         }
 
         $shippingCost = 0;
@@ -115,7 +125,6 @@ class ShippingQuote
             $fulfillment?->value,
             $addressId,
             $method?->value,
-            $method === ShippingMethod::Scheduled ? $scheduledOn : null,
             $method === ShippingMethod::Scheduled ? $slotPayload : null,
             $distanceKm,
             $shippingCost,
@@ -224,16 +233,15 @@ class ShippingQuote
     }
 
     /**
-     * @param  array{starts_at: string, ends_at: string, label: string}|null  $shippingSlot
+     * @param  array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null  $shippingSlot
      * @param  array{priority: int|null, scheduled: int|null}  $quotes
      * @param  array{address: string|null, latitude: float|null, longitude: float|null}  $pickup
-     * @return array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, scheduled_on: string|null, shipping_slot: array{starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}
+     * @return array{fulfillment: string|null, address_id: string|null, shipping_method: string|null, shipping_slot: array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null, distance_km: float|null, shipping_cost: int, shipping_ready: bool, shipping_quotes: array{priority: int|null, scheduled: int|null}, shipping_unavailable_reason: string|null, pickup: array{address: string|null, latitude: float|null, longitude: float|null}, priority_available: bool}
      */
     private function result(
         ?string $fulfillment,
         ?string $addressId,
         ?string $shippingMethod,
-        ?string $scheduledOn,
         ?array $shippingSlot,
         ?float $distanceKm,
         int $shippingCost,
@@ -247,7 +255,6 @@ class ShippingQuote
             'fulfillment' => $fulfillment,
             'address_id' => $addressId,
             'shipping_method' => $shippingMethod,
-            'scheduled_on' => $scheduledOn,
             'shipping_slot' => $shippingSlot,
             'distance_km' => $distanceKm,
             'shipping_cost' => $shippingCost,

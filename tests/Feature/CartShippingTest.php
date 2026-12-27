@@ -44,7 +44,7 @@ class CartShippingTest extends TestCase
             ->assertJsonPath('errors.fulfillment.0', 'The fulfillment is required.');
     }
 
-    public function test_delivery_returns_422_when_the_shipping_method_is_missing(): void
+    public function test_delivery_returns_422_when_the_shipping_slot_is_missing(): void
     {
         Sanctum::actingAs(User::factory()->create());
 
@@ -52,7 +52,31 @@ class CartShippingTest extends TestCase
             'fulfillment' => 'delivery',
         ])
             ->assertUnprocessable()
-            ->assertJsonPath('errors.shipping_method.0', 'The shipping method is required.');
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The shipping slot is required.');
+    }
+
+    public function test_delivery_returns_422_when_the_shipping_slot_id_is_invalid(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('POST', route('api.user.cart.shipping'), [
+            'fulfillment' => 'delivery',
+            'shipping_slot_id' => 'scheduled_not-a-slot',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The selected shipping slot is invalid.');
+    }
+
+    public function test_delivery_returns_422_when_the_shipping_slot_id_has_an_impossible_date(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->signedApi('POST', route('api.user.cart.shipping'), [
+            'fulfillment' => 'delivery',
+            'shipping_slot_id' => 'scheduled_2613321000',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.shipping_slot_id.0', 'The selected shipping slot is invalid.');
     }
 
     public function test_delivery_returns_404_when_the_address_belongs_to_another_buyer(): void
@@ -64,7 +88,7 @@ class CartShippingTest extends TestCase
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
             'address_id' => $otherAddress->id,
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertNotFound();
     }
@@ -82,19 +106,21 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertOk()
             ->assertJsonPath('message', 'Cart updated.')
             ->assertJsonPath('data.fulfillment', 'delivery')
             ->assertJsonPath('data.address_id', $address->id)
             ->assertJsonPath('data.shipping_method', 'priority')
+            ->assertJsonPath('data.shipping_slot', null)
             ->assertJsonPath('data.distance_km', 0)
             ->assertJsonPath('data.shipping_cost', 15000)
-            ->assertJsonPath('data.shipping_ready', true)
             ->assertJsonPath('data.shipping_quotes.priority', 15000)
             ->assertJsonPath('data.shipping_quotes.scheduled', 10000)
-            ->assertJsonPath('data.shipping_unavailable_reason', null)
+            ->assertJsonMissingPath('data.scheduled_on')
+            ->assertJsonMissingPath('data.shipping_ready')
+            ->assertJsonMissingPath('data.shipping_unavailable_reason')
             ->assertJsonPath('data.total', 74400);
 
         $this->assertDatabaseHas('carts', [
@@ -119,18 +145,25 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'scheduled',
-            'scheduled_on' => '2026-12-27',
-            'shipping_slot_starts_at' => '10:00',
+            'shipping_slot_id' => 'scheduled_2612271000',
         ])
             ->assertOk()
             ->assertJsonPath('data.shipping_method', 'scheduled')
-            ->assertJsonPath('data.scheduled_on', '2026-12-27')
+            ->assertJsonPath('data.shipping_slot.id', 'scheduled_2612271000')
+            ->assertJsonPath('data.shipping_slot.date', '2026-12-27')
             ->assertJsonPath('data.shipping_slot.starts_at', '10:00')
             ->assertJsonPath('data.shipping_slot.label', '10.00–11.00')
-            ->assertJsonMissingPath('data.shipping_slot.id')
+            ->assertJsonMissingPath('data.scheduled_on')
             ->assertJsonPath('data.shipping_cost', 10000)
-            ->assertJsonPath('data.shipping_ready', true);
+            ->assertJsonPath('data.shipping_quotes.priority', 15000)
+            ->assertJsonPath('data.shipping_quotes.scheduled', 10000);
+
+        $this->assertDatabaseHas('carts', [
+            'user_id' => $buyer->id,
+            'shipping_method' => ShippingMethod::Scheduled->value,
+            'scheduled_on' => '2026-12-27',
+            'shipping_slot_starts_at' => '10:00:00',
+        ]);
     }
 
     public function test_a_shared_range_boundary_uses_the_first_matching_ongkir_rate(): void
@@ -156,7 +189,7 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertOk()
             ->assertJsonPath('data.distance_km', 0)
@@ -171,7 +204,7 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.address_id.0', 'The delivery address is required.');
@@ -190,7 +223,7 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.address_id.0', 'The delivery address needs a map pin.');
@@ -214,7 +247,7 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])
             ->assertUnprocessable()
             ->assertJsonPath('errors.address_id.0', 'This address is outside the delivery range.');
@@ -225,7 +258,10 @@ class CartShippingTest extends TestCase
         $buyer = User::factory()->create();
         $product = $this->product(stock: 10);
         $this->cartWithProduct($buyer, $product, quantity: 1);
-        StoreSetting::factory()->create();
+        $this->storeWithRates();
+        Address::factory()->preferred()->create([
+            'user_id' => $buyer->id,
+        ]);
         Sanctum::actingAs($buyer);
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
@@ -234,9 +270,10 @@ class CartShippingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.fulfillment', 'pickup')
             ->assertJsonPath('data.shipping_method', null)
-            ->assertJsonPath('data.distance_km', null)
             ->assertJsonPath('data.shipping_cost', 0)
-            ->assertJsonPath('data.shipping_ready', true)
+            ->assertJsonPath('data.shipping_slot', null)
+            ->assertJsonPath('data.shipping_quotes.priority', 15000)
+            ->assertJsonPath('data.shipping_quotes.scheduled', 10000)
             ->assertJsonPath('data.pickup.address', 'Jl. Ahmad Yani, Pontianak')
             ->assertJsonPath('data.total', 74400);
 
@@ -282,7 +319,7 @@ class CartShippingTest extends TestCase
 
         $this->signedApi('POST', route('api.user.cart.shipping'), [
             'fulfillment' => 'delivery',
-            'shipping_method' => 'priority',
+            'shipping_slot_id' => 'priority',
         ])->assertOk();
 
         $this->signedApi('GET', route('api.user.vouchers'))
@@ -316,10 +353,11 @@ class CartShippingTest extends TestCase
             ->assertJsonPath('data.address_id', $address->id)
             ->assertJsonPath('data.distance_km', 0)
             ->assertJsonPath('data.shipping_cost', 0)
-            ->assertJsonPath('data.shipping_ready', false)
+            ->assertJsonPath('data.shipping_slot', null)
             ->assertJsonPath('data.shipping_quotes.priority', 15000)
             ->assertJsonPath('data.shipping_quotes.scheduled', 10000)
-            ->assertJsonPath('data.shipping_unavailable_reason', 'fulfillment_required');
+            ->assertJsonMissingPath('data.shipping_ready')
+            ->assertJsonMissingPath('data.shipping_unavailable_reason');
     }
 
     private function storeWithRates(): void

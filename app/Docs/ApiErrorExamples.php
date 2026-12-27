@@ -5,7 +5,9 @@ namespace App\Docs;
 use Dedoc\Scramble\Support\Generator\Example;
 use Dedoc\Scramble\Support\Generator\MediaType;
 use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
 use Dedoc\Scramble\Support\Generator\Reference;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response;
 use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\Types\ArrayType;
@@ -39,6 +41,9 @@ class ApiErrorExamples
                 foreach (self::errorsFor($operationId) as $status => $error) {
                     $operation->addResponse(self::response($status, $error['description'], $error['examples']));
                 }
+
+                self::attachCartSuccessExamples($operation, $operationId);
+                self::attachShippingRequestExample($operation, $operationId);
             }
         }
 
@@ -310,10 +315,15 @@ class ApiErrorExamples
                         'fulfillment',
                         'The selected fulfillment is invalid.',
                     ),
-                    'shipping_method_required' => self::fieldExample(
-                        'Missing shipping method for delivery',
-                        'shipping_method',
-                        'The shipping method is required.',
+                    'shipping_slot_required' => self::fieldExample(
+                        'Missing shipping slot for delivery',
+                        'shipping_slot_id',
+                        'The shipping slot is required.',
+                    ),
+                    'shipping_slot_invalid' => self::fieldExample(
+                        'Shipping slot id is not priority or a scheduled stamp',
+                        'shipping_slot_id',
+                        'The selected shipping slot is invalid.',
                     ),
                     'address_required' => self::fieldExample(
                         'No delivery address is available',
@@ -335,24 +345,19 @@ class ApiErrorExamples
                         'fulfillment',
                         'The store location is not configured.',
                     ),
-                    'schedule_required' => self::fieldExample(
-                        'Missing scheduled date or slot',
-                        'scheduled_on',
-                        'The delivery date is required.',
-                    ),
                     'slot_full' => self::fieldExample(
                         'Slot already has the maximum shipments',
-                        'shipping_slot_starts_at',
+                        'shipping_slot_id',
                         'This shipping slot is full.',
                     ),
                     'store_closed' => self::fieldExample(
                         'Selected delivery date is a closed day',
-                        'scheduled_on',
+                        'shipping_slot_id',
                         'The store is closed on the selected delivery date.',
                     ),
                     'priority_closed' => self::fieldExample(
                         'Priority delivery on a closed day',
-                        'shipping_method',
+                        'shipping_slot_id',
                         'Priority delivery is unavailable because the store is closed today.',
                     ),
                 ]),
@@ -625,6 +630,177 @@ class ApiErrorExamples
                     $field => [$message],
                 ],
             ],
+        ];
+    }
+
+    private static function attachCartSuccessExamples(Operation $operation, string $operationId): void
+    {
+        $examples = match ($operationId) {
+            'user.cart' => [
+                'scheduled' => [
+                    'summary' => 'Scheduled delivery with the slot date',
+                    'value' => self::cartEnvelope('Cart retrieved.', 'scheduled', [
+                        'id' => 'scheduled_2612271000',
+                        'date' => '2026-12-27',
+                        'starts_at' => '10:00',
+                        'ends_at' => '11:00',
+                        'label' => '10.00–11.00',
+                    ], 10000),
+                ],
+                'priority' => [
+                    'summary' => 'Priority delivery is ASAP, so shipping_slot is null',
+                    'value' => self::cartEnvelope('Cart retrieved.', 'priority', null, 15000),
+                ],
+            ],
+            'user.cart.shipping' => [
+                'scheduled' => [
+                    'summary' => 'Scheduled delivery with the slot date',
+                    'value' => self::cartEnvelope('Cart updated.', 'scheduled', [
+                        'id' => 'scheduled_2612271000',
+                        'date' => '2026-12-27',
+                        'starts_at' => '10:00',
+                        'ends_at' => '11:00',
+                        'label' => '10.00–11.00',
+                    ], 10000),
+                ],
+                'priority' => [
+                    'summary' => 'Priority delivery is ASAP, so shipping_slot is null',
+                    'value' => self::cartEnvelope('Cart updated.', 'priority', null, 15000),
+                ],
+            ],
+            default => [],
+        };
+
+        if ($examples === []) {
+            return;
+        }
+
+        foreach ($operation->responses ?? [] as $response) {
+            $resolved = $response instanceof Reference ? $response->resolve() : $response;
+
+            if (! $resolved instanceof Response || (int) $resolved->code !== 200) {
+                continue;
+            }
+
+            $mediaType = $resolved->getMediaType('application/json');
+
+            if (! $mediaType instanceof MediaType) {
+                continue;
+            }
+
+            foreach ($examples as $name => $example) {
+                $mediaType->addExample($name, new Example(
+                    value: $example['value'],
+                    summary: $example['summary'],
+                ));
+            }
+
+            $resolved->addContent('application/json', $mediaType);
+        }
+    }
+
+    private static function attachShippingRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.cart.shipping') {
+            return;
+        }
+
+        $requestBody = $operation->requestBodyObject;
+
+        if ($requestBody instanceof Reference) {
+            $requestBody = $requestBody->resolve();
+        }
+
+        if (! $requestBody instanceof RequestBodyObject) {
+            return;
+        }
+
+        $mediaType = $requestBody->getContent('application/json');
+
+        if (! $mediaType instanceof MediaType) {
+            return;
+        }
+
+        $mediaType->addExample('scheduled', new Example(
+            value: [
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_slot_id' => 'scheduled_2612271000',
+            ],
+            summary: 'Scheduled delivery with date and slot',
+        ));
+        $mediaType->addExample('priority', new Example(
+            value: [
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_slot_id' => 'priority',
+            ],
+            summary: 'Priority delivery is ASAP',
+        ));
+        $mediaType->addExample('pickup', new Example(
+            value: [
+                'fulfillment' => 'pickup',
+            ],
+            summary: 'Store pickup',
+        ));
+
+        $requestBody->addContent('application/json', $mediaType);
+    }
+
+    /**
+     * @param  array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null  $shippingSlot
+     * @return array<string, mixed>
+     */
+    private static function cartEnvelope(string $message, string $shippingMethod, ?array $shippingSlot, int $shippingCost): array
+    {
+        return [
+            'success' => true,
+            'message' => $message,
+            'data' => [
+                'can_checkout' => true,
+                'coupon_code' => null,
+                'discount_amount' => 0,
+                'discount_applied_to' => null,
+                'reward_points_used' => 10,
+                'reward_discount' => 1000,
+                'reward_points_balance' => 25,
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_method' => $shippingMethod,
+                'shipping_slot' => $shippingSlot,
+                'distance_km' => 1.25,
+                'shipping_cost' => $shippingCost,
+                'shipping_quotes' => [
+                    'priority' => 15000,
+                    'scheduled' => 10000,
+                ],
+                'priority_available' => true,
+                'pickup' => [
+                    'address' => 'Jl. Ahmad Yani, Pontianak',
+                    'latitude' => -0.02633,
+                    'longitude' => 109.3425,
+                ],
+                'items' => [
+                    [
+                        'id' => '01gd4d3tgrrfqeda94gdbtdk5c',
+                        'product_id' => 1,
+                        'note' => 'tolong pilihkan stok beras yang paling baru',
+                        'code' => 'SMB0001',
+                        'name' => 'BERAS PULEN 5 KG',
+                        'image_url' => null,
+                        'unit' => 'PCS',
+                        'quantity' => 2,
+                        'available_quantity' => 415,
+                        'unit_price' => 74400,
+                        'unit_promo_price' => null,
+                        'line_total' => 148800,
+                        'can_checkout' => true,
+                    ],
+                ],
+                'item_counts' => 2,
+                'total' => 148800,
+            ],
+            'errors' => null,
         ];
     }
 }
