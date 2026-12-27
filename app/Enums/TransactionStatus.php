@@ -10,4 +10,5 @@ enum TransactionStatus: string
     case PaymentConfirmed = 'payment_confirmed';
     case Shipped = 'shipped';
     case ReadyForPickup = 'ready_for_pickup';
+    case Finished = 'finished';
 }

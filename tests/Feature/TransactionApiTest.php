@@ -126,4 +126,21 @@ class TransactionApiTest extends TestCase
             ->assertJsonPath('data.courier_name', 'Budi Kurir')
             ->assertJsonPath('data.courier_phone', '6281234567890');
     }
+
+    public function test_transaction_detail_returns_finished_after_the_order_is_completed(): void
+    {
+        $buyer = User::factory()->create();
+        $transaction = Transaction::factory()->finished()->create([
+            'user_id' => $buyer->id,
+            'order_number' => 'SJ-20261227-0001',
+        ]);
+        Sanctum::actingAs($buyer);
+
+        $this->signedApi('GET', route('api.user.transactions.show'), [
+            'id' => $transaction->order_number,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'finished')
+            ->assertJsonPath('data.courier_name', 'Budi Kurir');
+    }
 }

@@ -84,6 +84,7 @@ class TransactionController extends Controller
             'canConfirmPayment' => Schema::hasTable('transaction_payment_confirmations')
                 && $transaction->status === TransactionStatus::PendingConfirmation
                 && filled($paymentProofUrl),
+            'highlightPaymentReview' => $transaction->status === TransactionStatus::PendingConfirmation,
             'canShipOrder' => $transaction->status === TransactionStatus::PaymentConfirmed
                 && (
                     $transaction->fulfillment === CartFulfillment::Pickup
@@ -92,6 +93,10 @@ class TransactionController extends Controller
                         && Schema::hasColumn('transactions', 'courier_phone')
                     )
                 ),
+            'canFinishOrder' => in_array($transaction->status, [
+                TransactionStatus::Shipped,
+                TransactionStatus::ReadyForPickup,
+            ], true),
             'courierReady' => Schema::hasColumn('transactions', 'courier_name')
                 && Schema::hasColumn('transactions', 'courier_phone'),
             'confirmationReady' => Schema::hasTable('transaction_payment_confirmations'),
@@ -211,6 +216,26 @@ class TransactionController extends Controller
             ->with('success', $success);
     }
 
+    /**
+     * Mark a sent or ready-for-pickup order as finished.
+     */
+    public function finish(string $transaction, TransactionFulfillment $fulfillment): RedirectResponse
+    {
+        $transaction = $this->transaction($transaction);
+
+        $this->authorize('finish', $transaction);
+
+        if (! $fulfillment->finish($transaction)) {
+            return redirect()
+                ->route('admin.transactions.show', $transaction)
+                ->with('error', 'Pesanan ini belum bisa ditandai selesai.');
+        }
+
+        return redirect()
+            ->route('admin.transactions.show', $transaction)
+            ->with('success', 'Pesanan ditandai selesai.');
+    }
+
     private function transaction(string $orderNumber): Transaction
     {
         if (! Schema::hasTable('transactions')) {
@@ -228,7 +253,8 @@ class TransactionController extends Controller
             TransactionStatus::PaymentRejected => 'Ditolak',
             TransactionStatus::PaymentConfirmed,
             TransactionStatus::Shipped,
-            TransactionStatus::ReadyForPickup => 'Pembayaran dikonfirmasi',
+            TransactionStatus::ReadyForPickup,
+            TransactionStatus::Finished => 'Pembayaran dikonfirmasi',
         };
     }
 
@@ -240,7 +266,8 @@ class TransactionController extends Controller
             TransactionStatus::PaymentRejected => 'red',
             TransactionStatus::PaymentConfirmed,
             TransactionStatus::Shipped,
-            TransactionStatus::ReadyForPickup => 'emerald',
+            TransactionStatus::ReadyForPickup,
+            TransactionStatus::Finished => 'emerald',
         };
     }
 
@@ -256,6 +283,7 @@ class TransactionController extends Controller
             TransactionStatus::PaymentConfirmed => 'Belum diproses',
             TransactionStatus::Shipped => 'Dikirim',
             TransactionStatus::ReadyForPickup => 'Siap diambil',
+            TransactionStatus::Finished => 'Selesai',
         };
     }
 
@@ -268,6 +296,7 @@ class TransactionController extends Controller
             TransactionStatus::PaymentConfirmed => 'slate',
             TransactionStatus::Shipped,
             TransactionStatus::ReadyForPickup => 'teal',
+            TransactionStatus::Finished => 'emerald',
         };
     }
 }

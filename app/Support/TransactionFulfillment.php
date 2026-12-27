@@ -46,4 +46,28 @@ class TransactionFulfillment
             return true;
         });
     }
+
+    /**
+     * Mark a sent or ready-for-pickup order as finished.
+     */
+    public function finish(Transaction $transaction): bool
+    {
+        return DB::transaction(function () use ($transaction): bool {
+            $locked = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->first();
+
+            if (! $locked instanceof Transaction) {
+                return false;
+            }
+
+            if (! in_array($locked->status, [TransactionStatus::Shipped, TransactionStatus::ReadyForPickup], true)) {
+                return false;
+            }
+
+            $locked->update([
+                'status' => TransactionStatus::Finished,
+            ]);
+
+            return true;
+        });
+    }
 }

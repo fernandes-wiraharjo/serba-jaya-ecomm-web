@@ -53,6 +53,7 @@ class AdminTransactionShipTest extends TestCase
         $admin = Admin::factory()->create();
         $transaction = Transaction::factory()->paymentConfirmed()->create([
             'order_number' => 'SJ-20261227-0001',
+            'payment_deadline_at' => '2026-12-27 10:11:10',
         ]);
 
         $this->actingAs($admin, 'admin')
@@ -68,6 +69,7 @@ class AdminTransactionShipTest extends TestCase
         $this->assertSame(TransactionStatus::Shipped, $transaction->status);
         $this->assertSame('Grab', $transaction->courier_name);
         $this->assertSame('6281234567890', $transaction->courier_phone);
+        $this->assertSame('2026-12-27 10:11:10', $transaction->payment_deadline_at?->utc()->format('Y-m-d H:i:s'));
     }
 
     public function test_shipping_a_delivery_order_requires_courier_name_and_phone(): void
@@ -169,7 +171,8 @@ class AdminTransactionShipTest extends TestCase
             ->assertSee('Budi Kurir')
             ->assertSee('6281234567890')
             ->assertDontSee('Kirim pesanan')
-            ->assertDontSee('shadow-lg shadow-amber-400/50', false)
+            ->assertSee('Tandai selesai')
+            ->assertSee('shadow-lg shadow-amber-400/50', false)
             ->assertSeeInOrder(['Dikirim', 'Budi Kurir', '6281234567890']);
     }
 }

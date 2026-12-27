@@ -103,4 +103,11 @@ class TransactionFactory extends Factory
             'shipping_method' => null,
         ]);
     }
+
+    public function finished(): static
+    {
+        return $this->shipped()->state(fn (array $attributes): array => [
+            'status' => TransactionStatus::Finished,
+        ]);
+    }
 }

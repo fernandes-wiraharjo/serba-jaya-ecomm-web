@@ -1,6 +1,8 @@
 @props([
     'steps',
     'deadlinePassed' => false,
+    'canFinish' => false,
+    'finishAction' => null,
 ])
 
 <section {{ $attributes->class(['mb-4 border border-slate-200 bg-white']) }}>
@@ -46,6 +48,24 @@
                             default => 'Belum',
                         } }}
                     </p>
+                    @if ($canFinish && $step['key'] === 'fulfillment' && filled($finishAction))
+                        <form
+                            method="POST"
+                            action="{{ $finishAction }}"
+                            class="mt-3"
+                            data-confirm
+                            data-confirm-icon="question"
+                            data-confirm-title="Tandai pesanan ini selesai?"
+                            data-confirm-text="Pesanan akan ditandai selesai setelah produk diterima pembeli."
+                            data-confirm-button="Ya, tandai selesai"
+                            data-confirm-cancel="Batal"
+                        >
+                            @csrf
+                            <x-admin.button type="submit" icon="lucide:check" class="shadow-lg shadow-lime-400/50">
+                                Tandai selesai
+                            </x-admin.button>
+                        </form>
+                    @endif
                 </div>
             </li>
         @endforeach

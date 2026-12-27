@@ -53,7 +53,9 @@ class AdminTransactionPaymentConfirmationTest extends TestCase
             ->assertSee('Alasan lainnya')
             ->assertSee('Riwayat konfirmasi')
             ->assertSee('Bukti diunggah, menunggu konfirmasi')
-            ->assertSee('flex items-start gap-4', false)
+            ->assertSee('Total belanja')
+            ->assertSee('shadow-lg shadow-amber-400/50', false)
+            ->assertSee('max-h-40', false)
             ->assertSee('w-40 shrink-0 flex-col', false)
             ->assertSee('data-confirm-button="Ya, setujui"', false)
             ->assertSee('data-confirm-button="Ya, tolak"', false);
@@ -94,7 +96,8 @@ class AdminTransactionPaymentConfirmationTest extends TestCase
             ->assertSee('bg-emerald-100', false)
             ->assertSee('Disetujui oleh Sari Admin')
             ->assertSee('Lihat riwayat')
-            ->assertDontSee('Setujui');
+            ->assertDontSee('Setujui')
+            ->assertSee('Kirim pesanan');
     }
 
     public function test_rejecting_a_payment_returns_an_error_when_the_reason_is_missing(): void

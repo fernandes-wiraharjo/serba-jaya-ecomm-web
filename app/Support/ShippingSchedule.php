@@ -298,6 +298,7 @@ class ShippingSchedule
                     TransactionStatus::PaymentConfirmed,
                     TransactionStatus::Shipped,
                     TransactionStatus::ReadyForPickup,
+                    TransactionStatus::Finished,
                 ])
                 ->get(['shipping_slot_starts_at'])
                 ->each(function (Transaction $held) use (&$counts): void {

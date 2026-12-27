@@ -38,4 +38,12 @@ class TransactionPolicy
     {
         return true;
     }
+
+    /**
+     * Determine whether an admin can mark this order as finished.
+     */
+    public function finish(Admin $admin, Transaction $transaction): bool
+    {
+        return true;
+    }
 }

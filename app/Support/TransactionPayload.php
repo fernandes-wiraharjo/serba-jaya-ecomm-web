@@ -6,8 +6,6 @@ use App\Enums\ShippingMethod;
 use App\Models\StoreBankAccount;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
-use Carbon\CarbonImmutable;
-use DateTimeInterface;
 use Illuminate\Support\Facades\Schema;
 
 class TransactionPayload
@@ -35,11 +33,11 @@ class TransactionPayload
             /**
              * @example "2026-12-27T10:00:00+07:00"
              */
-            'created_at' => $this->jakartaTime($transaction->created_at),
+            'created_at' => $transaction->createdAtInJakarta()?->toIso8601String(),
             /**
              * @example "2026-12-27T11:00:00+07:00"
              */
-            'payment_deadline_at' => $this->jakartaTime($transaction->payment_deadline_at),
+            'payment_deadline_at' => $transaction->paymentDeadlineInJakarta()?->toIso8601String(),
             /**
              * @example 89400
              */
@@ -66,7 +64,7 @@ class TransactionPayload
             /**
              * @example "2026-12-27T10:00:00+07:00"
              */
-            'created_at' => $this->jakartaTime($transaction->created_at),
+            'created_at' => $transaction->createdAtInJakarta()?->toIso8601String(),
             /**
              * @example 89400
              */
@@ -74,7 +72,7 @@ class TransactionPayload
             /**
              * @example "2026-12-27T11:00:00+07:00"
              */
-            'payment_deadline_at' => $this->jakartaTime($transaction->payment_deadline_at),
+            'payment_deadline_at' => $transaction->paymentDeadlineInJakarta()?->toIso8601String(),
             'bank_accounts' => $this->bankAccounts(),
         ];
     }
@@ -171,15 +169,6 @@ class TransactionPayload
              */
             'courier_phone' => Schema::hasColumn('transactions', 'courier_phone') ? $transaction->courier_phone : null,
         ];
-    }
-
-    private function jakartaTime(mixed $time): ?string
-    {
-        if (! $time instanceof DateTimeInterface) {
-            return null;
-        }
-
-        return CarbonImmutable::parse($time)->timezone('Asia/Jakarta')->toIso8601String();
     }
 
     /**

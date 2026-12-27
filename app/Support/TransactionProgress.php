@@ -57,6 +57,7 @@ class TransactionProgress
             TransactionStatus::PendingConfirmation => 1,
             TransactionStatus::PaymentConfirmed => 2,
             TransactionStatus::Shipped, TransactionStatus::ReadyForPickup => 3,
+            TransactionStatus::Finished => 5,
         };
     }
 

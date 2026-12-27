@@ -45,7 +45,7 @@
                                     </x-admin.status-badge>
                                 </td>
                                 <td>{{ $rupiah($transaction->payable_amount) }}</td>
-                                <td>{{ $transaction->payment_deadline_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i') ?? '—' }} WIB</td>
+                                <td>{{ $transaction->paymentDeadlineInJakarta()?->translatedFormat('j M Y, H.i') ?? '—' }} WIB</td>
                                 <td>
                                     <div class="flex flex-wrap justify-end gap-1.5">
                                         <x-admin.button

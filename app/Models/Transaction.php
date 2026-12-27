@@ -6,7 +6,9 @@ use App\Enums\CartFulfillment;
 use App\Enums\PaymentConfirmationDecision;
 use App\Enums\ShippingMethod;
 use App\Enums\TransactionStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\TransactionFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +57,39 @@ class Transaction extends Model
     public function getRouteKeyName(): string
     {
         return 'order_number';
+    }
+
+    /**
+     * Keep the stored deadline when MySQL would otherwise rewrite the timestamp on update.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (Transaction $transaction): void {
+            if ($transaction->isDirty('payment_deadline_at') || $transaction->payment_deadline_at === null) {
+                return;
+            }
+
+            $transaction->payment_deadline_at = $transaction->getRawOriginal('payment_deadline_at');
+        });
+    }
+
+    public function createdAtInJakarta(): ?CarbonImmutable
+    {
+        return $this->jakartaTime($this->created_at);
+    }
+
+    public function paymentDeadlineInJakarta(): ?CarbonImmutable
+    {
+        return $this->jakartaTime($this->payment_deadline_at);
+    }
+
+    private function jakartaTime(mixed $time): ?CarbonImmutable
+    {
+        if (! $time instanceof DateTimeInterface) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($time)->timezone('Asia/Jakarta');
     }
 
     /**
