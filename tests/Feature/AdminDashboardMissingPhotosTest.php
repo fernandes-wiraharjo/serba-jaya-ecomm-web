@@ -13,10 +13,10 @@ class AdminDashboardMissingPhotosTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_lists_products_and_categories_without_photos(): void
+    public function test_dashboard_counts_products_and_categories_without_photos_and_links_to_their_lists(): void
     {
         $admin = Admin::factory()->create();
-        $missing = GfProduct::factory()->create([
+        GfProduct::factory()->create([
             'code' => 'SMB0002',
             'name' => 'MINYAK GORENG 1 L',
             'group_id' => 2,
@@ -60,18 +60,17 @@ class AdminDashboardMissingPhotosTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('3 produk dan 2 kategori belum punya foto.')
-            ->assertSeeInOrder(['SMB0001', 'SMB0002', 'SMB0004'])
-            ->assertSee('MINYAK GORENG 1 L')
-            ->assertSeeInOrder(['BERAS & TEPUNG', 'MINYAK & GULA'])
-            ->assertDontSee('AIR MINERAL 600 ML')
-            ->assertDontSee('MINUMAN')
-            ->assertSee('target="_blank"', false)
-            ->assertSee(route('admin.products.edit', $missing), false)
-            ->assertSee(route('admin.categories.edit', 1), false);
+            ->assertSeeInOrder([
+                'Foto produk',
+                '3',
+                'Foto kategori',
+                '2',
+            ])
+            ->assertSee(route('admin.products.index'), false)
+            ->assertSee(route('admin.categories.index'), false);
     }
 
-    public function test_dashboard_hides_the_warning_when_every_photo_is_present(): void
+    public function test_dashboard_shows_zero_photo_tasks_when_every_photo_is_present(): void
     {
         $admin = Admin::factory()->create();
         $product = GfProduct::factory()->create([
@@ -92,6 +91,13 @@ class AdminDashboardMissingPhotosTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertDontSee('belum punya foto');
+            ->assertSeeInOrder([
+                'Foto produk',
+                '0',
+                'Foto kategori',
+                '0',
+            ])
+            ->assertSee(route('admin.products.index'), false)
+            ->assertSee(route('admin.categories.index'), false);
     }
 }

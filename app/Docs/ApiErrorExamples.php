@@ -5,7 +5,10 @@ namespace App\Docs;
 use Dedoc\Scramble\Support\Generator\Example;
 use Dedoc\Scramble\Support\Generator\MediaType;
 use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Parameter;
 use Dedoc\Scramble\Support\Generator\Reference;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
 use Dedoc\Scramble\Support\Generator\Response;
 use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\Types\ArrayType;
@@ -39,6 +42,12 @@ class ApiErrorExamples
                 foreach (self::errorsFor($operationId) as $status => $error) {
                     $operation->addResponse(self::response($status, $error['description'], $error['examples']));
                 }
+
+                self::attachCartSuccessExamples($operation, $operationId);
+                self::attachShippingRequestExample($operation, $operationId);
+                self::attachCheckoutRequestExample($operation, $operationId);
+                self::attachTransactionShowRequestExample($operation, $operationId);
+                self::attachPaymentProofRequestExample($operation, $operationId);
             }
         }
 
@@ -297,6 +306,66 @@ class ApiErrorExamples
                     ),
                 ]),
             ],
+            'user.cart.shipping' => $errors + [
+                404 => self::notFound('Address was not found', ''),
+                422 => self::validation('Validation error', [
+                    'fulfillment_required' => self::fieldExample(
+                        'Missing fulfillment',
+                        'fulfillment',
+                        'The fulfillment is required.',
+                    ),
+                    'fulfillment_invalid' => self::fieldExample(
+                        'Fulfillment is not delivery or pickup',
+                        'fulfillment',
+                        'The selected fulfillment is invalid.',
+                    ),
+                    'shipping_slot_required' => self::fieldExample(
+                        'Missing shipping slot for delivery',
+                        'shipping_slot_id',
+                        'The shipping slot is required.',
+                    ),
+                    'shipping_slot_invalid' => self::fieldExample(
+                        'Shipping slot id is not priority or a scheduled stamp',
+                        'shipping_slot_id',
+                        'The selected shipping slot is invalid.',
+                    ),
+                    'address_required' => self::fieldExample(
+                        'No delivery address is available',
+                        'address_id',
+                        'The delivery address is required.',
+                    ),
+                    'address_pin_missing' => self::fieldExample(
+                        'Address has no map pin',
+                        'address_id',
+                        'The delivery address needs a map pin.',
+                    ),
+                    'out_of_range' => self::fieldExample(
+                        'Address is outside the ongkir ranges',
+                        'address_id',
+                        'This address is outside the delivery range.',
+                    ),
+                    'store_location_missing' => self::fieldExample(
+                        'Store location is not configured',
+                        'fulfillment',
+                        'The store location is not configured.',
+                    ),
+                    'slot_full' => self::fieldExample(
+                        'Slot already has the maximum shipments',
+                        'shipping_slot_id',
+                        'This shipping slot is full.',
+                    ),
+                    'store_closed' => self::fieldExample(
+                        'Selected delivery date is a closed day',
+                        'shipping_slot_id',
+                        'The store is closed on the selected delivery date.',
+                    ),
+                    'priority_closed' => self::fieldExample(
+                        'Priority delivery on a closed day',
+                        'shipping_slot_id',
+                        'Priority delivery is unavailable because the store is closed today.',
+                    ),
+                ]),
+            ],
             'user.cart.voucher' => $errors + [
                 422 => self::validation('Validation error', [
                     'code_required' => self::fieldExample(
@@ -362,6 +431,86 @@ class ApiErrorExamples
                         'Missing address',
                         'id',
                         'The address is required.',
+                    ),
+                ]),
+            ],
+            'user.cart.checkout' => $errors + [
+                404 => self::notFound('Cart was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing cart',
+                        'id',
+                        'The cart is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Cart id is not a ULID',
+                        'id',
+                        'The cart is invalid.',
+                    ),
+                    'cart_empty' => self::fieldExample(
+                        'Cart has no items',
+                        'cart',
+                        'The cart is empty.',
+                    ),
+                    'cart_blocked' => self::fieldExample(
+                        'A cart line cannot be checked out',
+                        'cart',
+                        'This cart cannot be checked out.',
+                    ),
+                    'shipping_required' => self::fieldExample(
+                        'Delivery or pickup is not ready',
+                        'fulfillment',
+                        'Shipping is not available for this cart.',
+                    ),
+                    'bank_accounts_missing' => self::fieldExample(
+                        'Store has no rekening',
+                        'bank_accounts',
+                        'The store bank account is not configured.',
+                    ),
+                    'voucher_unusable' => self::fieldExample(
+                        'Applied voucher expired, fully used, or no longer eligible',
+                        'coupon_code',
+                        'The voucher can no longer be used. Remove it before checkout.',
+                    ),
+                ]),
+            ],
+            'user.transactions.show' => $errors + [
+                404 => self::notFound('Transaction was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing transaction',
+                        'id',
+                        'The transaction is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Transaction id is not an order number',
+                        'id',
+                        'The transaction is invalid.',
+                    ),
+                ]),
+            ],
+            'user.transactions.payment-proof' => $errors + [
+                404 => self::notFound('Transaction was not found', ''),
+                422 => self::validation('Validation error', [
+                    'id_required' => self::fieldExample(
+                        'Missing transaction',
+                        'id',
+                        'The transaction is required.',
+                    ),
+                    'id_invalid' => self::fieldExample(
+                        'Transaction id is not an order number',
+                        'id',
+                        'The transaction is invalid.',
+                    ),
+                    'image_required' => self::fieldExample(
+                        'Missing payment proof',
+                        'image',
+                        'The payment proof is required.',
+                    ),
+                    'deadline_passed' => self::fieldExample(
+                        'Payment deadline has passed',
+                        'id',
+                        'The payment deadline has passed.',
                     ),
                 ]),
             ],
@@ -565,6 +714,381 @@ class ApiErrorExamples
                     $field => [$message],
                 ],
             ],
+        ];
+    }
+
+    private static function attachCartSuccessExamples(Operation $operation, string $operationId): void
+    {
+        $examples = match ($operationId) {
+            'user.cart' => [
+                'scheduled' => [
+                    'summary' => 'Scheduled delivery with the slot date',
+                    'value' => self::cartEnvelope('Cart retrieved.', 'scheduled', [
+                        'id' => 'scheduled_2612271000',
+                        'date' => '2026-12-27',
+                        'starts_at' => '10:00',
+                        'ends_at' => '11:00',
+                        'label' => '10.00–11.00',
+                    ], 10000),
+                ],
+                'priority' => [
+                    'summary' => 'Priority delivery is ASAP, so shipping_slot is null',
+                    'value' => self::cartEnvelope('Cart retrieved.', 'priority', null, 15000),
+                ],
+            ],
+            'user.cart.shipping' => [
+                'scheduled' => [
+                    'summary' => 'Scheduled delivery with the slot date',
+                    'value' => self::cartEnvelope('Cart updated.', 'scheduled', [
+                        'id' => 'scheduled_2612271000',
+                        'date' => '2026-12-27',
+                        'starts_at' => '10:00',
+                        'ends_at' => '11:00',
+                        'label' => '10.00–11.00',
+                    ], 10000),
+                ],
+                'priority' => [
+                    'summary' => 'Priority delivery is ASAP, so shipping_slot is null',
+                    'value' => self::cartEnvelope('Cart updated.', 'priority', null, 15000),
+                ],
+            ],
+            'user.cart.checkout' => [
+                'priority' => [
+                    'summary' => 'Pending payment after priority checkout',
+                    'value' => self::checkoutEnvelope(),
+                ],
+            ],
+            'user.transactions.show' => [
+                'priority' => [
+                    'summary' => 'Pending payment transaction detail',
+                    'value' => self::transactionEnvelope('Transaction retrieved.'),
+                ],
+            ],
+            'user.transactions.payment-proof' => [
+                'uploaded' => [
+                    'summary' => 'Payment proof stored and waiting for admin confirmation',
+                    'value' => self::transactionEnvelope('Payment proof uploaded.', 'pending_confirmation', 'http://localhost:8120/storage/images/payment-proofs/20000/proof.webp'),
+                ],
+            ],
+            default => [],
+        };
+
+        if ($examples === []) {
+            return;
+        }
+
+        foreach ($operation->responses ?? [] as $response) {
+            $resolved = $response instanceof Reference ? $response->resolve() : $response;
+
+            if (! $resolved instanceof Response || (int) $resolved->code !== 200) {
+                continue;
+            }
+
+            $mediaType = $resolved->getMediaType('application/json');
+
+            if (! $mediaType instanceof MediaType) {
+                continue;
+            }
+
+            foreach ($examples as $name => $example) {
+                $mediaType->addExample($name, new Example(
+                    value: $example['value'],
+                    summary: $example['summary'],
+                ));
+            }
+
+            $resolved->addContent('application/json', $mediaType);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function checkoutEnvelope(): array
+    {
+        return [
+            'success' => true,
+            'message' => 'Checkout created.',
+            'data' => [
+                'id' => 'SJ-20261227-0001',
+                'created_at' => '2026-12-27T10:00:00+07:00',
+                'payable_amount' => 89400,
+                'payment_deadline_at' => '2026-12-27T11:00:00+07:00',
+                'bank_accounts' => [
+                    [
+                        'id' => 1,
+                        'bank_name' => 'BCA',
+                        'account_number' => '1234567890',
+                        'account_name' => 'Serba Jaya',
+                        'logo_url' => null,
+                    ],
+                ],
+            ],
+            'errors' => null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function transactionEnvelope(string $message, string $status = 'pending_payment', ?string $paymentProofUrl = null): array
+    {
+        return [
+            'success' => true,
+            'message' => $message,
+            'data' => [
+                'id' => 'SJ-20261227-0001',
+                'order_number' => 'SJ-20261227-0001',
+                'status' => $status,
+                'created_at' => '2026-12-27T10:00:00+07:00',
+                'payment_deadline_at' => '2026-12-27T11:00:00+07:00',
+                'payable_amount' => 89400,
+                'fulfillment' => 'delivery',
+                'merchandise_total' => 74400,
+                'shipping_cost' => 15000,
+                'coupon_code' => null,
+                'discount_amount' => 0,
+                'discount_applied_to' => null,
+                'reward_points_used' => 0,
+                'reward_discount' => 0,
+                'shipping_method' => 'priority',
+                'shipping_slot' => null,
+                'distance_km' => 0,
+                'address' => [
+                    'recipient_name' => 'Nadia Putri',
+                    'phone' => '6281234567890',
+                    'full_address' => 'Jl. Melati No. 12',
+                    'courier_note' => null,
+                ],
+                'pickup' => [
+                    'address' => 'Jl. Ahmad Yani, Pontianak',
+                ],
+                'items' => [
+                    [
+                        'id' => '01k3exampletransactionitem01',
+                        'product_id' => 1,
+                        'code' => 'SMB0001',
+                        'name' => 'BERAS PULEN 5 KG',
+                        'image_url' => null,
+                        'unit' => 'PCS',
+                        'quantity' => 1,
+                        'unit_price' => 74400,
+                        'unit_promo_price' => null,
+                        'line_total' => 74400,
+                        'note' => null,
+                    ],
+                ],
+                'bank_accounts' => [
+                    [
+                        'id' => 1,
+                        'bank_name' => 'BCA',
+                        'account_number' => '1234567890',
+                        'account_name' => 'Serba Jaya',
+                        'logo_url' => null,
+                    ],
+                ],
+                'payment_proof_url' => $paymentProofUrl,
+                'payment_rejection_reason' => null,
+                'courier_name' => null,
+                'courier_phone' => null,
+            ],
+            'errors' => null,
+        ];
+    }
+
+    private static function attachShippingRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.cart.shipping') {
+            return;
+        }
+
+        $requestBody = $operation->requestBodyObject;
+
+        if ($requestBody instanceof Reference) {
+            $requestBody = $requestBody->resolve();
+        }
+
+        if (! $requestBody instanceof RequestBodyObject) {
+            return;
+        }
+
+        $mediaType = $requestBody->getContent('application/json');
+
+        if (! $mediaType instanceof MediaType) {
+            return;
+        }
+
+        $mediaType->addExample('scheduled', new Example(
+            value: [
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_slot_id' => 'scheduled_2612271000',
+            ],
+            summary: 'Scheduled delivery with date and slot',
+        ));
+        $mediaType->addExample('priority', new Example(
+            value: [
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_slot_id' => 'priority',
+            ],
+            summary: 'Priority delivery is ASAP',
+        ));
+        $mediaType->addExample('pickup', new Example(
+            value: [
+                'fulfillment' => 'pickup',
+            ],
+            summary: 'Store pickup',
+        ));
+
+        $requestBody->addContent('application/json', $mediaType);
+    }
+
+    private static function attachCheckoutRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.cart.checkout') {
+            return;
+        }
+
+        $requestBody = $operation->requestBodyObject;
+
+        if ($requestBody instanceof Reference) {
+            $requestBody = $requestBody->resolve();
+        }
+
+        if (! $requestBody instanceof RequestBodyObject) {
+            return;
+        }
+
+        $mediaType = $requestBody->getContent('application/json');
+
+        if (! $mediaType instanceof MediaType) {
+            return;
+        }
+
+        $mediaType->addExample('cart', new Example(
+            value: [
+                'id' => '01k3examplecart00000000001',
+            ],
+            summary: 'Cart id from GET /user/cart',
+        ));
+
+        $requestBody->addContent('application/json', $mediaType);
+    }
+
+    private static function attachTransactionShowRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.transactions.show') {
+            return;
+        }
+
+        foreach ($operation->parameters ?? [] as $parameter) {
+            $resolved = $parameter instanceof Reference ? $parameter->resolve() : $parameter;
+
+            if (! $resolved instanceof Parameter) {
+                continue;
+            }
+
+            if ($resolved->name !== 'id' || $resolved->in !== 'query') {
+                continue;
+            }
+
+            $resolved->required(true)->example('SJ-20261227-0001');
+        }
+    }
+
+    private static function attachPaymentProofRequestExample(Operation $operation, string $operationId): void
+    {
+        if ($operationId !== 'user.transactions.payment-proof') {
+            return;
+        }
+
+        $requestBody = $operation->requestBodyObject;
+
+        if ($requestBody instanceof Reference) {
+            $requestBody = $requestBody->resolve();
+        }
+
+        if (! $requestBody instanceof RequestBodyObject) {
+            return;
+        }
+
+        $mediaType = $requestBody->getContent('multipart/form-data')
+            ?? $requestBody->getContent('application/json');
+
+        if (! $mediaType instanceof MediaType) {
+            return;
+        }
+
+        $mediaType->addExample('proof', new Example(
+            value: [
+                'id' => 'SJ-20261227-0001',
+            ],
+            summary: 'Transaction code. The image file is sent separately and is not signed.',
+        ));
+
+        $contentType = $requestBody->getContent('multipart/form-data') instanceof MediaType
+            ? 'multipart/form-data'
+            : 'application/json';
+
+        $requestBody->addContent($contentType, $mediaType);
+    }
+
+    /**
+     * @param  array{id: string, date: string, starts_at: string, ends_at: string, label: string}|null  $shippingSlot
+     * @return array<string, mixed>
+     */
+    private static function cartEnvelope(string $message, string $shippingMethod, ?array $shippingSlot, int $shippingCost): array
+    {
+        return [
+            'success' => true,
+            'message' => $message,
+            'data' => [
+                'id' => '01k3examplecart00000000001',
+                'can_checkout' => true,
+                'coupon_code' => null,
+                'discount_amount' => 0,
+                'discount_applied_to' => null,
+                'reward_points_used' => 10,
+                'reward_discount' => 1000,
+                'reward_points_balance' => 25,
+                'fulfillment' => 'delivery',
+                'address_id' => '01k3exampleaddress00000001',
+                'shipping_method' => $shippingMethod,
+                'shipping_slot' => $shippingSlot,
+                'distance_km' => 1.25,
+                'shipping_cost' => $shippingCost,
+                'shipping_quotes' => [
+                    'priority' => 15000,
+                    'scheduled' => 10000,
+                ],
+                'priority_available' => true,
+                'pickup' => [
+                    'address' => 'Jl. Ahmad Yani, Pontianak',
+                    'latitude' => -0.02633,
+                    'longitude' => 109.3425,
+                ],
+                'items' => [
+                    [
+                        'id' => '01gd4d3tgrrfqeda94gdbtdk5c',
+                        'product_id' => 1,
+                        'note' => 'tolong pilihkan stok beras yang paling baru',
+                        'code' => 'SMB0001',
+                        'name' => 'BERAS PULEN 5 KG',
+                        'image_url' => null,
+                        'unit' => 'PCS',
+                        'quantity' => 2,
+                        'available_quantity' => 415,
+                        'unit_price' => 74400,
+                        'unit_promo_price' => null,
+                        'line_total' => 148800,
+                        'can_checkout' => true,
+                    ],
+                ],
+                'item_counts' => 2,
+                'total' => 148800,
+            ],
+            'errors' => null,
         ];
     }
 }

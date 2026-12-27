@@ -60,7 +60,7 @@
                             @endif
                         </div>
                         <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
-                            <p class="font-mono text-xs text-slate-500"><span class="mr-1 font-sans text-[0.68rem] font-semibold tracking-wide uppercase">Kode</span> {{ $product->code }}</p>
+                            <p class="font-mono text-sm font-medium text-slate-700"><span class="mr-1 font-sans text-[0.68rem] font-semibold tracking-wide text-slate-500 uppercase">Kode</span>{{ $product->code }}</p>
                             <h2 class="min-w-0 truncate text-sm leading-tight font-semibold" title="{{ $product->name }}">{{ $product->name }}</h2>
                             <dl class="mt-0.5 grid gap-0.5">
                                 @if ($product->group_name !== '')

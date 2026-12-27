@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\CartFulfillment;
+use App\Enums\ShippingMethod;
 use Database\Factories\CartFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'coupon_code', 'reward_points'])]
+#[Fillable(['user_id', 'coupon_code', 'reward_points', 'fulfillment', 'address_id', 'shipping_method', 'scheduled_on', 'shipping_slot_starts_at'])]
 class Cart extends Model
 {
     /** @use HasFactory<CartFactory> */
@@ -30,6 +32,9 @@ class Cart extends Model
     {
         return [
             'reward_points' => 'integer',
+            'fulfillment' => CartFulfillment::class,
+            'shipping_method' => ShippingMethod::class,
+            'scheduled_on' => 'date:Y-m-d',
         ];
     }
 
@@ -39,6 +44,14 @@ class Cart extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Address, $this>
+     */
+    public function address(): BelongsTo
+    {
+        return $this->belongsTo(Address::class);
     }
 
     /**

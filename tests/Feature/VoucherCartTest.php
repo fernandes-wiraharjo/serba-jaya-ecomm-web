@@ -86,15 +86,15 @@ class VoucherCartTest extends TestCase
         $this->signedApi('GET', route('api.user.vouchers'))
             ->assertOk()
             ->assertJsonPath('message', 'Vouchers retrieved.')
-            ->assertJsonPath('data.vouchers.0.code', 'SJSHIP20K')
-            ->assertJsonPath('data.vouchers.0.apply_to', 'shipping')
-            ->assertJsonPath('data.vouchers.0.value', 20000)
-            ->assertJsonPath('data.vouchers.0.eligible', true)
-            ->assertJsonPath('data.vouchers.0.selected', false)
-            ->assertJsonPath('data.vouchers.1.code', 'SJMIN250')
+            ->assertJsonPath('data.vouchers.0.code', 'SJMIN250')
+            ->assertJsonPath('data.vouchers.0.eligible', false)
+            ->assertJsonPath('data.vouchers.0.min_purchase', 250000)
+            ->assertJsonPath('data.vouchers.0.ends_on', '2026-12-30')
+            ->assertJsonPath('data.vouchers.1.code', 'SJSHIP20K')
+            ->assertJsonPath('data.vouchers.1.apply_to', 'shipping')
+            ->assertJsonPath('data.vouchers.1.value', 20000)
             ->assertJsonPath('data.vouchers.1.eligible', false)
-            ->assertJsonPath('data.vouchers.1.min_purchase', 250000)
-            ->assertJsonPath('data.vouchers.1.ends_on', '2026-12-30')
+            ->assertJsonPath('data.vouchers.1.selected', false)
             ->assertJsonCount(2, 'data.vouchers');
     }
 
@@ -265,7 +265,7 @@ class VoucherCartTest extends TestCase
             ->assertJsonPath('data.total', 148800);
     }
 
-    public function test_shipping_voucher_is_stored_without_changing_the_product_total(): void
+    public function test_shipping_voucher_returns_422_when_ongkir_is_not_selected(): void
     {
         $buyer = User::factory()->create();
         $product = $this->product(stock: 10);
@@ -279,11 +279,8 @@ class VoucherCartTest extends TestCase
         Sanctum::actingAs($buyer);
 
         $this->signedApi('POST', route('api.user.cart.voucher'), ['code' => 'SJSHIP20K'])
-            ->assertOk()
-            ->assertJsonPath('data.coupon_code', 'SJSHIP20K')
-            ->assertJsonPath('data.discount_amount', 0)
-            ->assertJsonPath('data.discount_applied_to', 'shipping')
-            ->assertJsonPath('data.total', 74400);
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'This voucher does not meet the cart requirements.');
     }
 
     public function test_buyer_can_remove_the_applied_voucher(): void

@@ -36,6 +36,7 @@ class CartTest extends TestCase
                 'success' => true,
                 'message' => 'Cart retrieved.',
                 'data' => [
+                    'id' => null,
                     'can_checkout' => false,
                     'coupon_code' => null,
                     'discount_amount' => 0,
@@ -43,6 +44,22 @@ class CartTest extends TestCase
                     'reward_points_used' => 0,
                     'reward_discount' => 0,
                     'reward_points_balance' => 0,
+                    'fulfillment' => null,
+                    'address_id' => null,
+                    'shipping_method' => null,
+                    'shipping_slot' => null,
+                    'distance_km' => null,
+                    'shipping_cost' => 0,
+                    'shipping_quotes' => [
+                        'priority' => null,
+                        'scheduled' => null,
+                    ],
+                    'priority_available' => true,
+                    'pickup' => [
+                        'address' => null,
+                        'latitude' => null,
+                        'longitude' => null,
+                    ],
                     'items' => [],
                     'item_counts' => 0,
                     'total' => 0,
@@ -66,6 +83,7 @@ class CartTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('message', 'Cart updated.')
+            ->assertJsonPath('data.id', Cart::query()->where('user_id', $buyer->id)->value('id'))
             ->assertJsonPath('data.can_checkout', true)
             ->assertJsonPath('data.coupon_code', null)
             ->assertJsonPath('data.item_counts', 2)

@@ -75,6 +75,7 @@ class AdminProductTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.products.index'))
             ->assertOk()
+            ->assertSee('Kode')
             ->assertSee('SMB0001')
             ->assertSee('BERAS PULEN 5 KG')
             ->assertSee('Kategori')

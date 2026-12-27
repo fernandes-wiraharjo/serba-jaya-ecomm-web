@@ -9,6 +9,12 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GfImportController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SetupController;
+use App\Http\Controllers\Admin\ShippingClosedDateController;
+use App\Http\Controllers\Admin\ShippingRateController;
+use App\Http\Controllers\Admin\ShippingSlotController;
+use App\Http\Controllers\Admin\StoreBankAccountController;
+use App\Http\Controllers\Admin\StoreSettingController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\WilayahController;
@@ -44,6 +50,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('banners/reorder', [BannerController::class, 'reorder'])->name('banners.reorder');
         Route::resource('banners', BannerController::class)->except(['show']);
         Route::resource('vouchers', VoucherController::class)->except(['show']);
+        Route::get('store', [StoreSettingController::class, 'edit'])->name('store.edit');
+        Route::put('store', [StoreSettingController::class, 'update'])->name('store.update');
+        Route::resource('store-bank-accounts', StoreBankAccountController::class)->except(['index', 'show']);
+        Route::resource('shipping-rates', ShippingRateController::class)->except(['show']);
+        Route::get('shipping-slots', [ShippingSlotController::class, 'index'])->name('shipping-slots.index');
+        Route::put('shipping-slots/settings', [ShippingSlotController::class, 'updateSetting'])->name('shipping-slots.settings');
+        Route::resource('shipping-closed-dates', ShippingClosedDateController::class)->except(['index', 'show']);
 
         Route::prefix('wilayah')->name('wilayah.')->group(function (): void {
             Route::get('/', [WilayahController::class, 'index'])->name('index');
@@ -70,6 +83,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+        Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
+        Route::post('transactions/{transaction}/approve', [TransactionController::class, 'approve'])->name('transactions.approve');
+        Route::post('transactions/{transaction}/reject', [TransactionController::class, 'reject'])->name('transactions.reject');
+        Route::post('transactions/{transaction}/ship', [TransactionController::class, 'ship'])->name('transactions.ship');
+        Route::post('transactions/{transaction}/finish', [TransactionController::class, 'finish'])->name('transactions.finish');
         Route::post('users/{user}/upgrade', [UserController::class, 'upgrade'])->name('users.upgrade');
 
         Route::post('api-clients/{api_client}/regenerate', [ApiClientController::class, 'regenerate'])

@@ -63,7 +63,7 @@ class ApiIntroduction
 
         ### Uploaded files
 
-        Leave every file out of the signature. On `POST /api/user/profile/update`, sign `name`, `phone`, `birth_date`, `gender`, and `referral_code` when that field is present. Do not include `profile_photo`.
+        Leave every file out of the signature. On `POST /api/user/profile/update`, sign `name`, `phone`, `birth_date`, `gender`, and `referral_code` when that field is present. Do not include `profile_photo`. On `POST /api/user/transactions/payment-proof`, sign `id` only. Do not include `image`.
 
         ### No payload
 
@@ -217,6 +217,10 @@ class ApiIntroduction
         `GET /api/user/referral/commission` returns that marketing user's `balance`, `total_earned`, `total_payouts`, sales `history`, and `payout_history`. A reguler user receives `403`. Those rows are recorded later, when a referred member's purchase is stored.
 
         The profile response `referral_code` is this account's share code when an admin has issued one, or null. `referral_code` in the request is the marketing code they join with.
+
+        ## Upload payment proof
+
+        `POST /api/user/transactions/payment-proof` stores the buyer's transfer receipt. Send multipart `id` (`SJ-YYYYMMDD-####`) and `image`. **The image is not part of the signature.** Sign `id` only. The order status becomes `pending_confirmation`. The image is resized so its longest edge is 1600 pixels and stored as WebP on the payment confirmation record. A proof can be replaced while the order is still waiting for admin confirmation. If admin rejects the proof, the status becomes `payment_rejected` and `payment_rejection_reason` is returned on the transaction detail. The buyer can then upload a new proof, including after the original payment deadline. After admin approval, the status becomes `payment_confirmed` and a new proof is rejected. After the payment deadline, a first upload is rejected. Transaction `created_at` and `payment_deadline_at` are Asia/Jakarta timestamps such as `2026-12-27T16:11:10+07:00`. After admin sends a delivery order, `courier_name` and `courier_phone` are returned on the transaction detail. Pickup orders use status `ready_for_pickup` and leave those courier fields null. Delivery orders use status `shipped`. After admin marks the order complete, the status becomes `finished`.
 
         An identity token that fails verification is rejected:
 
